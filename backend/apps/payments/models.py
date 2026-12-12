@@ -65,3 +65,19 @@ class SecondInstallmentCampaign(models.Model):
     class Meta:
         db_table = "second_installment_campaigns"
         ordering = ["-created_at"]
+
+
+class IdempotencyKey(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="idempotency_keys")
+    endpoint = models.CharField(max_length=120)
+    key = models.CharField(max_length=128)
+    response_payload = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "payment_idempotency_keys"
+        unique_together = ["user", "endpoint", "key"]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user_id}:{self.endpoint}:{self.key}"

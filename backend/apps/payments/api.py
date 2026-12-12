@@ -7,8 +7,9 @@ from django.conf import settings
 from apps.core.auth import JWTAuth
 from apps.applications.models import InternshipApplication
 from apps.colleges.models import College
+from django.db import transaction
 from django.db.models import Q
-from .models import Payment, SecondInstallmentCampaign
+from .models import IdempotencyKey, Payment, SecondInstallmentCampaign
 from .schemas import PaymentInitiateOut, PaymentVerifyIn, PaymentHistoryOut, CampaignPublishIn
 from . import services
 
@@ -16,69 +17,98 @@ router = Router(tags=["Payments"])
 
 # --- Student Endpoints ---
 
+def _get_idempotency_key(request) -> str:
+    return (
+        request.headers.get("Idempotency-Key")
+        or request.META.get("HTTP_IDEMPOTENCY_KEY")
+        or ""
+    ).strip()[:128]
+
+
 @router.post("/first-initiate/", auth=JWTAuth(), response=PaymentInitiateOut)
 def initiate_first_installment(request):
     user = request.auth
     if user.role != "student":
         raise HttpError(403, "Only students can make payments")
-    
-    application = InternshipApplication.objects.filter(student__user=user).first()
-    if not application:
-        raise HttpError(404, "Application not found")
-        
-    if not application.student.email_verified:
-        raise HttpError(400, "Please verify your email before making payment")
-        
-    if application.status not in ["pending", "email_verified", "first_payment_pending"]:
-        raise HttpError(400, "Application not in a valid state for first payment")
-        
-    # Check if already paid
-    completed_payment = Payment.objects.filter(application=application, installment_type="first", status="completed").first()
-    if completed_payment:
-        raise HttpError(400, "First installment already paid")
 
-    # Check if a pending payment already exists
-    existing_pending = Payment.objects.filter(application=application, installment_type="first", status="pending").first()
-    if existing_pending:
-        # Reuse the existing order
-        return {
-            "order_id": existing_pending.razorpay_order_id,
-            "amount": int(existing_pending.amount * 100),
-            "currency": "INR",
-            "application_id": application.id,
-            "razorpay_key": settings.RAZORPAY_KEY_ID
-        }
+    idem_key = _get_idempotency_key(request)
+    endpoint = "first-initiate"
 
-    # Create a fresh Razorpay Order
-    amount = application.first_installment_amount
-    order = services.create_razorpay_order(amount, f"app_{application.id}_first")
+    with transaction.atomic():
+        if idem_key:
+            existing_idem = IdempotencyKey.objects.filter(
+                user=user, endpoint=endpoint, key=idem_key
+            ).first()
+            if existing_idem:
+                return existing_idem.response_payload
 
-    existing_failed = Payment.objects.filter(
-        application=application, installment_type="first", status="failed"
-    ).first()
-    if existing_failed:
-        existing_failed.razorpay_order_id = order["id"]
-        existing_failed.razorpay_payment_id = None
-        existing_failed.razorpay_signature = None
-        existing_failed.status = "pending"
-        existing_failed.failure_reason = ""
-        existing_failed.save()
-    else:
-        Payment.objects.create(
-            application=application,
-            installment_type="first",
-            amount=amount,
-            razorpay_order_id=order["id"],
-            status="pending"
+        application = (
+            InternshipApplication.objects.select_for_update()
+            .filter(student__user=user)
+            .first()
         )
+        if not application:
+            raise HttpError(404, "Application not found")
 
-    return {
-        "order_id": order["id"],
-        "amount": order["amount"],
-        "currency": order["currency"],
-        "application_id": application.id,
-        "razorpay_key": settings.RAZORPAY_KEY_ID
-    }
+        if not application.student.email_verified:
+            raise HttpError(400, "Please verify your email before making payment")
+
+        if application.status not in ["pending", "email_verified", "first_payment_pending"]:
+            raise HttpError(400, "Application not in a valid state for first payment")
+
+        completed_payment = Payment.objects.filter(
+            application=application, installment_type="first", status="completed"
+        ).first()
+        if completed_payment:
+            raise HttpError(400, "First installment already paid")
+
+        existing_pending = Payment.objects.filter(
+            application=application, installment_type="first", status="pending"
+        ).first()
+        if existing_pending:
+            payload = {
+                "order_id": existing_pending.razorpay_order_id,
+                "amount": int(existing_pending.amount * 100),
+                "currency": "INR",
+                "application_id": application.id,
+                "razorpay_key": settings.RAZORPAY_KEY_ID,
+            }
+        else:
+            amount = application.first_installment_amount
+            order = services.create_razorpay_order(amount, f"app_{application.id}_first")
+
+            existing_failed = Payment.objects.filter(
+                application=application, installment_type="first", status="failed"
+            ).first()
+            if existing_failed:
+                existing_failed.razorpay_order_id = order["id"]
+                existing_failed.razorpay_payment_id = None
+                existing_failed.razorpay_signature = None
+                existing_failed.status = "pending"
+                existing_failed.failure_reason = ""
+                existing_failed.save()
+            else:
+                Payment.objects.create(
+                    application=application,
+                    installment_type="first",
+                    amount=amount,
+                    razorpay_order_id=order["id"],
+                    status="pending",
+                )
+
+            payload = {
+                "order_id": order["id"],
+                "amount": order["amount"],
+                "currency": order["currency"],
+                "application_id": application.id,
+                "razorpay_key": settings.RAZORPAY_KEY_ID,
+            }
+
+        if idem_key:
+            IdempotencyKey.objects.create(
+                user=user, endpoint=endpoint, key=idem_key, response_payload=payload
+            )
+        return payload
 
 @router.post("/first-verify/", auth=JWTAuth())
 def verify_first_installment(request, data: PaymentVerifyIn):
@@ -114,69 +144,90 @@ def initiate_second_installment(request):
     if user.role != "student":
         raise HttpError(403, "Only students can make payments")
 
-    application = InternshipApplication.objects.filter(student__user=user).first()
-    if not application:
-        raise HttpError(404, "Application not found")
+    idem_key = _get_idempotency_key(request)
+    endpoint = "second-initiate"
 
-    first_paid = Payment.objects.filter(
-        application=application, installment_type="first", status="completed"
-    ).exists()
-    if not first_paid:
-        raise HttpError(400, "First installment must be completed first")
+    with transaction.atomic():
+        if idem_key:
+            existing_idem = IdempotencyKey.objects.filter(
+                user=user, endpoint=endpoint, key=idem_key
+            ).first()
+            if existing_idem:
+                return existing_idem.response_payload
 
-    campaign_open = SecondInstallmentCampaign.objects.filter(
-        is_published=True
-    ).exists()
-    if not campaign_open:
-        raise HttpError(400, "Second installment campaign is not yet open")
-
-    completed_second = Payment.objects.filter(
-        application=application, installment_type="second", status="completed"
-    ).first()
-    if completed_second:
-        raise HttpError(400, "Second installment already paid")
-
-    existing_pending = Payment.objects.filter(
-        application=application, installment_type="second", status="pending"
-    ).first()
-    if existing_pending:
-        return {
-            "order_id": existing_pending.razorpay_order_id,
-            "amount": int(existing_pending.amount * 100),
-            "currency": "INR",
-            "application_id": application.id,
-            "razorpay_key": settings.RAZORPAY_KEY_ID,
-        }
-
-    amount = application.second_installment_amount
-    order = services.create_razorpay_order(amount, f"app_{application.id}_second")
-
-    existing_failed = Payment.objects.filter(
-        application=application, installment_type="second", status="failed"
-    ).first()
-    if existing_failed:
-        existing_failed.razorpay_order_id = order["id"]
-        existing_failed.razorpay_payment_id = None
-        existing_failed.razorpay_signature = None
-        existing_failed.status = "pending"
-        existing_failed.failure_reason = ""
-        existing_failed.save()
-    else:
-        Payment.objects.create(
-            application=application,
-            installment_type="second",
-            amount=amount,
-            razorpay_order_id=order["id"],
-            status="pending",
+        application = (
+            InternshipApplication.objects.select_for_update()
+            .filter(student__user=user)
+            .first()
         )
+        if not application:
+            raise HttpError(404, "Application not found")
 
-    return {
-        "order_id": order["id"],
-        "amount": order["amount"],
-        "currency": order["currency"],
-        "application_id": application.id,
-        "razorpay_key": settings.RAZORPAY_KEY_ID,
-    }
+        first_paid = Payment.objects.filter(
+            application=application, installment_type="first", status="completed"
+        ).exists()
+        if not first_paid:
+            raise HttpError(400, "First installment must be completed first")
+
+        campaign_open = SecondInstallmentCampaign.objects.filter(
+            is_published=True
+        ).exists()
+        if not campaign_open:
+            raise HttpError(400, "Second installment campaign is not yet open")
+
+        completed_second = Payment.objects.filter(
+            application=application, installment_type="second", status="completed"
+        ).first()
+        if completed_second:
+            raise HttpError(400, "Second installment already paid")
+
+        existing_pending = Payment.objects.filter(
+            application=application, installment_type="second", status="pending"
+        ).first()
+        if existing_pending:
+            payload = {
+                "order_id": existing_pending.razorpay_order_id,
+                "amount": int(existing_pending.amount * 100),
+                "currency": "INR",
+                "application_id": application.id,
+                "razorpay_key": settings.RAZORPAY_KEY_ID,
+            }
+        else:
+            amount = application.second_installment_amount
+            order = services.create_razorpay_order(amount, f"app_{application.id}_second")
+
+            existing_failed = Payment.objects.filter(
+                application=application, installment_type="second", status="failed"
+            ).first()
+            if existing_failed:
+                existing_failed.razorpay_order_id = order["id"]
+                existing_failed.razorpay_payment_id = None
+                existing_failed.razorpay_signature = None
+                existing_failed.status = "pending"
+                existing_failed.failure_reason = ""
+                existing_failed.save()
+            else:
+                Payment.objects.create(
+                    application=application,
+                    installment_type="second",
+                    amount=amount,
+                    razorpay_order_id=order["id"],
+                    status="pending",
+                )
+
+            payload = {
+                "order_id": order["id"],
+                "amount": order["amount"],
+                "currency": order["currency"],
+                "application_id": application.id,
+                "razorpay_key": settings.RAZORPAY_KEY_ID,
+            }
+
+        if idem_key:
+            IdempotencyKey.objects.create(
+                user=user, endpoint=endpoint, key=idem_key, response_payload=payload
+            )
+        return payload
 
 
 @router.post("/second-verify/", auth=JWTAuth())

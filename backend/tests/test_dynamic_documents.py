@@ -310,3 +310,44 @@ class TestDynamicDocumentGeneration:
         new_verify = client.get(f"/api/v1/documents/verify/{new_id}/").json()
         assert new_verify["is_valid"] is True
         assert new_verify["student_name"] == "Changed Name"
+
+    @patch(
+        "apps.payments.services.create_razorpay_order",
+        return_value={"id": "order_idem_001", "amount": 99900, "currency": "INR"},
+    )
+    def test_payment_initiation_respects_idempotency_key(self, mock_order, client):
+        college = College.objects.create(
+            name="PICT", code="PICT", city="Pune", state="Maharashtra"
+        )
+        program = InternshipProgram.objects.create(
+            title="Backend Systems",
+            slug="backend-systems",
+            description="Backend track",
+            domain="Backend Development",
+            duration_weeks=12,
+            first_installment=Decimal("999.00"),
+            second_installment=Decimal("1000.00"),
+            total_fee=Decimal("1999.00"),
+            is_published=True,
+        )
+        schedule = CollegeInternshipSchedule.objects.create(
+            college=college,
+            internship_program=program,
+            start_date=date(2026, 7, 1),
+            end_date=date(2026, 9, 25),
+            max_students=50,
+            is_active=True,
+        )
+        user, _, app = _create_student_app(
+            "idem@example.com", "Idem", "Tester", college, program, schedule
+        )
+        app.status = "email_verified"
+        app.save(update_fields=["status"])
+        headers = {**_auth_headers(user), "HTTP_IDEMPOTENCY_KEY": "idem-key-12345"}
+
+        r1 = client.post("/api/v1/payments/first-initiate/", **headers)
+        r2 = client.post("/api/v1/payments/first-initiate/", **headers)
+        assert r1.status_code == 200
+        assert r2.status_code == 200
+        assert r1.json() == r2.json()
+        assert mock_order.call_count == 1

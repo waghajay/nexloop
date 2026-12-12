@@ -45,7 +45,15 @@ export class StudentService {
   }
 
   static async initiateFirstInstallment(): Promise<PaymentOrder> {
-    const res = await api.post<PaymentOrder>("/payments/first-initiate/", {});
+    const idempotencyKey =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `first-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const res = await api.post<PaymentOrder>(
+      "/payments/first-initiate/",
+      {},
+      { headers: { "Idempotency-Key": idempotencyKey } }
+    );
     return res.data;
   }
 
@@ -57,7 +65,15 @@ export class StudentService {
   }
 
   static async initiateSecondInstallment(): Promise<PaymentOrder> {
-    const res = await api.post<PaymentOrder>("/payments/second-initiate/", {});
+    const idempotencyKey =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `second-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const res = await api.post<PaymentOrder>(
+      "/payments/second-initiate/",
+      {},
+      { headers: { "Idempotency-Key": idempotencyKey } }
+    );
     return res.data;
   }
 

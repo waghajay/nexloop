@@ -166,237 +166,265 @@ def generate_pdf(
     doc_id: str,
     snapshot: dict | None = None,
 ) -> ContentFile:
-    """Generates a modern A4 Offer Letter or Completion Certificate PDF."""
+    """Generates an executive corporate A4 Offer Letter or Completion Certificate PDF."""
     data = snapshot or build_document_snapshot(application, document_type, doc_id)
     buffer = BytesIO()
     width, height = A4
-    margin_x = 0.72 * inch
+    margin_x = 0.78 * inch
     content_width = width - (2 * margin_x)
     p = canvas.Canvas(buffer, pagesize=A4)
 
-    # Top accent header bar
+    # Subtle page border + bottom executive accent bar (inspired by classic corporate letterheads)
+    p.setStrokeColor(HexColor("#cbd5e1"))
+    p.setLineWidth(0.7)
+    p.rect(0.35 * inch, 0.35 * inch, width - 0.7 * inch, height - 0.7 * inch)
     p.setFillColor(HexColor("#0f172a"))
-    p.rect(0, height - 0.24 * inch, width, 0.24 * inch, fill=1, stroke=0)
-    p.setFillColor(HexColor("#06b6d4"))
-    p.rect(0, height - 0.24 * inch, 2.2 * inch, 0.06 * inch, fill=1, stroke=0)
+    p.rect(0.35 * inch, 0.35 * inch, width - 0.7 * inch, 0.14 * inch, fill=1, stroke=0)
+    p.setFillColor(HexColor("#0ea5e9"))
+    p.rect(0.35 * inch, 0.46 * inch, width - 0.7 * inch, 0.03 * inch, fill=1, stroke=0)
 
-    # Dual-logo header
+    # Corporate Letterhead (Logos + Contact Block)
     header_y = height - 1.18 * inch
     drew_nexloop = _draw_image_if_exists(
-        p, "nexloop_logo.png", margin_x + 0.1 * inch, header_y + 0.08 * inch, 2.05 * inch, 0.62 * inch
+        p, "nexloop_logo.png", margin_x, header_y + 0.08 * inch, 1.85 * inch, 0.56 * inch
     )
     if not drew_nexloop:
         p.setFont("Helvetica-Bold", 18)
-        p.setFillColor(HexColor("#2563eb"))
-        p.drawString(margin_x, header_y + 0.3 * inch, "Nexloop")
-
-    p.setStrokeColor(HexColor("#cbd5e1"))
-    p.setLineWidth(0.8)
-    p.line(width / 2, header_y + 0.08 * inch, width / 2, header_y + 0.72 * inch)
+        p.setFillColor(HexColor("#1e3a8a"))
+        p.drawString(margin_x, header_y + 0.25 * inch, "NEXLOOP EduTech")
 
     drew_pinnacle = _draw_image_if_exists(
-        p, "pinnacle_logo.png", width - margin_x - 1.75 * inch, header_y, 1.55 * inch, 0.78 * inch
+        p, "pinnacle_logo.png", margin_x + 2.05 * inch, header_y + 0.02 * inch, 1.35 * inch, 0.68 * inch
     )
     if not drew_pinnacle:
-        p.setFont("Helvetica-Bold", 14)
-        p.setFillColor(HexColor("#06b6d4"))
-        p.drawRightString(width - margin_x, header_y + 0.3 * inch, "PINNACLE TECHNOLOGIES")
+        p.setFont("Helvetica-Bold", 11)
+        p.setFillColor(HexColor("#0284c7"))
+        p.drawString(margin_x + 2.05 * inch, header_y + 0.25 * inch, "Pinnacle Technologies")
 
-    p.setFont("Helvetica-Bold", 7.5)
-    p.setFillColor(HexColor("#64748b"))
-    p.drawCentredString(width / 2, header_y - 0.14 * inch, "IN PARTNERSHIP")
+    p.setFont("Helvetica-Bold", 8.5)
+    p.setFillColor(HexColor("#0f172a"))
+    p.drawRightString(width - margin_x, header_y + 0.50 * inch, "NEXLOOP EduTech & Pinnacle Technologies")
+    p.setFont("Helvetica", 8.5)
+    p.setFillColor(HexColor("#475569"))
+    p.drawRightString(width - margin_x, header_y + 0.34 * inch, "+91 75075 74789")
+    p.drawRightString(width - margin_x, header_y + 0.19 * inch, "contact@nexloopedutech.in")
+    p.drawRightString(width - margin_x, header_y + 0.04 * inch, "https://nexloopedutech.in")
 
-    # Document Title + blue accent pill
-    title_y = header_y - 0.54 * inch
-    p.setFont("Helvetica-Bold", 19)
+    # Classic Letterhead Divider Rule
+    p.setStrokeColor(HexColor("#1e3a8a"))
+    p.setLineWidth(1.4)
+    p.line(margin_x, header_y - 0.12 * inch, width - margin_x, header_y - 0.12 * inch)
+
+    # Centered Formal Title
+    title_y = header_y - 0.52 * inch
+    p.setFont("Helvetica-Bold", 16)
     p.setFillColor(HexColor("#0f172a"))
     title = (
         "INTERNSHIP OFFER LETTER"
         if document_type == "offer_letter"
         else "INTERNSHIP COMPLETION CERTIFICATE"
     )
-    p.drawString(margin_x, title_y, title)
-    p.setFillColor(HexColor("#2563eb"))
-    p.roundRect(margin_x, title_y - 0.14 * inch, 1.3 * inch, 0.05 * inch, 2, fill=1, stroke=0)
+    p.drawCentredString(width / 2, title_y, title)
 
-    # Metadata Card (Document ID & Issue Date)
-    card_y = title_y - 0.88 * inch
-    p.setFillColor(HexColor("#f1f5f9"))
-    p.roundRect(margin_x, card_y, content_width, 0.58 * inch, 6, fill=1, stroke=0)
-
-    p.setFont("Helvetica-Bold", 7.5)
-    p.setFillColor(HexColor("#64748b"))
-    p.drawString(margin_x + 0.22 * inch, card_y + 0.36 * inch, "DOCUMENT ID")
-    p.drawString(width / 2 + 0.1 * inch, card_y + 0.36 * inch, "ISSUE DATE")
-
-    p.setFont("Helvetica-Bold", 10)
-    p.setFillColor(HexColor("#0f172a"))
-    p.drawString(margin_x + 0.22 * inch, card_y + 0.15 * inch, data["document_id"])
-    p.drawString(width / 2 + 0.1 * inch, card_y + 0.15 * inch, data["issue_date_display"])
-
-    # Candidate Details Section
-    section_y = card_y - 0.34 * inch
+    # Recipient ("To:") on Left & Date / Ref ID on Right
+    meta_y = title_y - 0.42 * inch
     p.setFont("Helvetica-Bold", 9.5)
     p.setFillColor(HexColor("#0f172a"))
-    p.drawString(margin_x, section_y, "CANDIDATE DETAILS")
-    p.setStrokeColor(HexColor("#e2e8f0"))
-    p.setLineWidth(0.8)
-    p.line(margin_x, section_y - 0.08 * inch, width - margin_x, section_y - 0.08 * inch)
+    p.drawString(margin_x, meta_y, "To:")
+    p.drawRightString(width - margin_x, meta_y, f"Date: {data['issue_date_display']}")
+
+    p.setFont("Helvetica", 9.5)
+    p.setFillColor(HexColor("#334155"))
+    p.drawRightString(width - margin_x, meta_y - 0.18 * inch, f"Ref ID: {data['document_id']}")
 
     styles = getSampleStyleSheet()
-    detail_style = ParagraphStyle(
-        "DetailValue",
+    recipient_style = ParagraphStyle(
+        "RecipientBlock",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=9.5,
+        leading=13.5,
+        alignment=TA_LEFT,
+        textColor=HexColor("#1e293b"),
+    )
+    recipient_html = (
+        f"<b>{data['student_name']}</b><br/>"
+        f"{data['college_name']}<br/>"
+        f"{data['degree']} — {data['branch']}<br/>"
+        f"{data['student_email']}"
+    )
+    rec_para = Paragraph(recipient_html, recipient_style)
+    _, rec_h = rec_para.wrap(content_width * 0.62, 1.2 * inch)
+    rec_para.drawOn(p, margin_x, meta_y - 6 - rec_h)
+
+    # Subject Line
+    cursor_y = meta_y - rec_h - 24
+    subject_style = ParagraphStyle(
+        "SubjectLine",
         parent=styles["Normal"],
         fontName="Helvetica-Bold",
-        fontSize=9.5,
-        leading=12.5,
+        fontSize=10,
+        leading=14,
         alignment=TA_LEFT,
         textColor=HexColor("#0f172a"),
     )
-
-    col_left_x = margin_x
-    col_right_x = width / 2 + 0.1 * inch
-    col_width = (content_width / 2) - 0.18 * inch
-    row_y = section_y - 0.3 * inch
-
-    # Row 1: Student Name | College / Institution
-    h1_l = _draw_detail_field(p, col_left_x, row_y, col_width, "Student Name", data["student_name"], detail_style)
-    h1_r = _draw_detail_field(p, col_right_x, row_y, col_width, "College / Institution", data["college_name"], detail_style)
-    row_y -= max(h1_l, h1_r) + 8
-
-    # Row 2: Email Address (Offer Letter) / Program | Academic Program
-    left_label_2 = "Email Address" if document_type == "offer_letter" else "Program"
-    left_val_2 = data["student_email"] if document_type == "offer_letter" else data["program_title"]
-    h2_l = _draw_detail_field(p, col_left_x, row_y, col_width, left_label_2, left_val_2, detail_style)
-    h2_r = _draw_detail_field(
-        p,
-        col_right_x,
-        row_y,
-        col_width,
-        "Academic Program",
-        f"{data['degree']} — {data['branch']}",
-        detail_style,
+    subject_text = (
+        f"Subject: Internship Offer for {data['internship_domain']} ({data['program_title']})"
+        if document_type == "offer_letter"
+        else f"Subject: Certificate of Internship Completion — {data['internship_domain']}"
     )
-    row_y -= max(h2_l, h2_r) + 8
+    subj_para = Paragraph(subject_text, subject_style)
+    _, subj_h = subj_para.wrap(content_width, 40)
+    subj_para.drawOn(p, margin_x, cursor_y - subj_h)
+    cursor_y -= subj_h + 14
 
-    # Row 3: Internship Domain | Internship Period
-    h3_l = _draw_detail_field(p, col_left_x, row_y, col_width, "Internship Domain", data["internship_domain"], detail_style)
-    h3_r = _draw_detail_field(
-        p,
-        col_right_x,
-        row_y,
-        col_width,
-        "Internship Period",
-        f"{data['start_date']} to {data['end_date']}",
-        detail_style,
-    )
-    row_y -= max(h3_l, h3_r) + 18
-
-    # Body Copy
+    # Salutation & Structured Letter Body (Executive TankhaPay / Wealth Bank style)
     body_style = ParagraphStyle(
         "LetterBody",
         parent=styles["Normal"],
         fontName="Helvetica",
-        fontSize=10,
-        leading=14.5,
+        fontSize=9.75,
+        leading=14,
         alignment=TA_JUSTIFY,
+        textColor=HexColor("#1e293b"),
+    )
+    bullet_style = ParagraphStyle(
+        "LetterBullet",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=9.4,
+        leading=13.5,
+        leftIndent=14,
+        alignment=TA_LEFT,
         textColor=HexColor("#1e293b"),
     )
 
     if document_type == "offer_letter":
-        salutation = f"Dear {data['student_name']},"
-        body_text = (
-            f"We are pleased to offer you an internship position in the <b>{data['program_title']}</b> program at "
-            f"<b>NEXLOOP EduTech</b>, in partnership with <b>Pinnacle Technologies</b>, in the domain of "
-            f"<b>{data['internship_domain']}</b>.<br/><br/>"
-            f"Your internship is scheduled to run from <b>{data['start_date']}</b> to <b>{data['end_date']}</b>, "
-            f"for a duration of <b>{data['duration_weeks']} weeks</b>. During this program, you will participate in "
-            f"structured learning activities and practical, industry-aligned work designed to strengthen your technical capabilities.<br/><br/>"
-            f"Please review the program information and any instructions shared through your student account. "
-            f"We look forward to your commitment, curiosity, and contributions throughout the internship.<br/><br/>"
-            f"Congratulations on your selection. We wish you a valuable and rewarding experience.<br/><br/>Sincerely,"
+        intro_html = (
+            f"Dear <b>{data['student_name']}</b>,<br/><br/>"
+            f"We are pleased to offer you an internship position in the <b>{data['program_title']}</b> program "
+            f"with <b>NEXLOOP EduTech</b>, in training partnership with <b>Pinnacle Technologies</b>. "
+            f"Following a review of your academic profile, we are delighted to welcome you to our upcoming cohort."
+        )
+        details_heading = "Internship Details:"
+        details_items = [
+            f"• <b>Domain / Role:</b> {data['internship_domain']} Intern",
+            f"• <b>Program:</b> {data['program_title']}",
+            f"• <b>Scheduled Period:</b> {data['start_date']} to {data['end_date']} ({data['duration_weeks']} weeks)",
+            "• <b>Issuing Organizations:</b> NEXLOOP EduTech &amp; Pinnacle Technologies",
+        ]
+        terms_heading = "Terms &amp; Conditions:"
+        terms_items = [
+            "• Participants are expected to maintain academic integrity and submit original project work.",
+            "• Cohort schedules, project deliverables, and mentorship updates will be shared via the NEXLOOP Student Portal.",
+            "• Official Completion Certificate issuance is subject to fulfilling all program and fee requirements.",
+        ]
+        closing_html = (
+            "We are excited to have you on board and look forward to a rewarding learning experience.<br/><br/>"
+            "Sincerely,"
         )
     else:
-        salutation = "To Whom It May Concern,"
-        body_text = (
-            f"This certificate is awarded to <b>{data['student_name']}</b>, a student of <b>{data['college_name']}</b>, "
-            f"in recognition of fulfilling all program and fee requirements for the <b>{data['program_title']}</b> internship at "
-            f"<b>NEXLOOP EduTech</b>, conducted in partnership with <b>Pinnacle Technologies</b>.<br/><br/>"
-            f"The internship program is in the domain of <b>{data['internship_domain']}</b> for a duration of "
-            f"<b>{data['duration_weeks']} weeks</b>, for the scheduled internship period of <b>{data['start_date']}</b> to "
-            f"<b>{data['end_date']}</b>.<br/><br/>"
-            f"Issued on <b>{data['issue_date_display']}</b>. We commend {data['student_name']} for their dedication and "
-            f"wish them continued success in all future endeavors.<br/><br/>Sincerely,"
+        intro_html = (
+            f"To Whom It May Concern,<br/><br/>"
+            f"This is to certify that <b>{data['student_name']}</b>, a student of <b>{data['college_name']}</b> "
+            f"({data['degree']} — {data['branch']}), has fulfilled all program and fee requirements for the "
+            f"<b>{data['program_title']}</b> internship at <b>NEXLOOP EduTech</b>, conducted in partnership with "
+            f"<b>Pinnacle Technologies</b>."
+        )
+        details_heading = "Program Summary:"
+        details_items = [
+            f"• <b>Internship Domain:</b> {data['internship_domain']}",
+            f"• <b>Program:</b> {data['program_title']}",
+            f"• <b>Scheduled Period:</b> {data['start_date']} to {data['end_date']} ({data['duration_weeks']} weeks)",
+            f"• <b>Certificate Issue Date:</b> {data['issue_date_display']}",
+        ]
+        terms_heading = "Verification &amp; Authenticity:"
+        terms_items = [
+            "• This credential is jointly issued by NEXLOOP EduTech and Pinnacle Technologies.",
+            "• Authenticity can be verified online anytime using the Document ID or QR code below.",
+        ]
+        closing_html = (
+            f"We commend <b>{data['student_name']}</b> for their commitment and wish them every success ahead.<br/><br/>"
+            "Sincerely,"
         )
 
-    p.setFont("Helvetica", 10.5)
+    intro_para = Paragraph(intro_html, body_style)
+    _, intro_h = intro_para.wrap(content_width, 2.0 * inch)
+    intro_para.drawOn(p, margin_x, cursor_y - intro_h)
+    cursor_y -= intro_h + 12
+
+    p.setFont("Helvetica-Bold", 9.75)
     p.setFillColor(HexColor("#0f172a"))
-    p.drawString(margin_x, row_y, salutation)
+    p.drawString(margin_x, cursor_y, details_heading)
+    cursor_y -= 6
+    for item in details_items:
+        b_para = Paragraph(item, bullet_style)
+        _, b_h = b_para.wrap(content_width, 40)
+        b_para.drawOn(p, margin_x, cursor_y - b_h)
+        cursor_y -= b_h + 2
 
-    p_wrap = Paragraph(body_text, body_style)
-    _, h_body = p_wrap.wrap(content_width, 3.3 * inch)
-    p_wrap.drawOn(p, margin_x, row_y - h_body - 10)
+    cursor_y -= 10
+    p.setFont("Helvetica-Bold", 9.75)
+    p.setFillColor(HexColor("#0f172a"))
+    p.drawString(margin_x, cursor_y, terms_heading.replace("&amp;", "&"))
+    cursor_y -= 6
+    for item in terms_items:
+        t_para = Paragraph(item, bullet_style)
+        _, t_h = t_para.wrap(content_width, 40)
+        t_para.drawOn(p, margin_x, cursor_y - t_h)
+        cursor_y -= t_h + 2
 
-    # Signatures
+    cursor_y -= 10
+    close_para = Paragraph(closing_html, body_style)
+    _, close_h = close_para.wrap(content_width, 60)
+    close_para.drawOn(p, margin_x, cursor_y - close_h)
+
+    # Dual Signatures
     sig_line_y = 1.62 * inch
     _draw_image_if_exists(
-        p, "nexloop_signature.png", margin_x + 0.1 * inch, sig_line_y + 0.05 * inch, 1.45 * inch, 0.5 * inch
+        p, "nexloop_signature.png", margin_x + 0.05 * inch, sig_line_y + 0.05 * inch, 1.4 * inch, 0.48 * inch
     )
-    p.setStrokeColor(HexColor("#94a3b8"))
+    p.setStrokeColor(HexColor("#64748b"))
     p.setLineWidth(0.8)
-    p.line(margin_x, sig_line_y, margin_x + 2.4 * inch, sig_line_y)
+    p.line(margin_x, sig_line_y, margin_x + 2.35 * inch, sig_line_y)
     p.setFont("Helvetica-Bold", 9)
     p.setFillColor(HexColor("#0f172a"))
     p.drawString(margin_x, sig_line_y - 0.16 * inch, "For NEXLOOP EduTech")
     p.setFont("Helvetica", 8)
-    p.setFillColor(HexColor("#64748b"))
+    p.setFillColor(HexColor("#475569"))
     p.drawString(margin_x, sig_line_y - 0.3 * inch, "Authorized Signatory")
 
-    right_sig_x = width - margin_x - 2.4 * inch
+    right_sig_x = width - margin_x - 2.35 * inch
     _draw_image_if_exists(
-        p, "pinnacle_signature.png", right_sig_x + 0.1 * inch, sig_line_y + 0.05 * inch, 1.45 * inch, 0.5 * inch
+        p, "pinnacle_signature.png", right_sig_x + 0.05 * inch, sig_line_y + 0.05 * inch, 1.4 * inch, 0.48 * inch
     )
     p.line(right_sig_x, sig_line_y, width - margin_x, sig_line_y)
     p.setFont("Helvetica-Bold", 9)
     p.setFillColor(HexColor("#0f172a"))
     p.drawString(right_sig_x, sig_line_y - 0.16 * inch, "For Pinnacle Technologies")
     p.setFont("Helvetica", 8)
-    p.setFillColor(HexColor("#64748b"))
+    p.setFillColor(HexColor("#475569"))
     p.drawString(right_sig_x, sig_line_y - 0.3 * inch, "Authorized Signatory")
 
-    # Dark Navy Document Verification Banner + QR Code
-    banner_y = 0.54 * inch
-    banner_h = 0.68 * inch
-    p.setFillColor(HexColor("#0f172a"))
-    p.roundRect(margin_x, banner_y, content_width, banner_h, 6, fill=1, stroke=0)
+    # Understated Corporate Verification Strip + QR Code
+    strip_y = 0.62 * inch
+    p.setStrokeColor(HexColor("#e2e8f0"))
+    p.setLineWidth(0.7)
+    p.line(margin_x, strip_y + 0.56 * inch, width - margin_x, strip_y + 0.56 * inch)
 
-    qr_size = 0.54 * inch
-    qr_x = width - margin_x - qr_size - 0.1 * inch
-    qr_y = banner_y + (banner_h - qr_size) / 2
-    p.setFillColor(HexColor("#ffffff"))
-    p.roundRect(qr_x - 2, qr_y - 2, qr_size + 4, qr_size + 4, 3, fill=1, stroke=0)
-
+    qr_size = 0.52 * inch
+    qr_x = width - margin_x - qr_size
     verify_url = data["verification_url"]
     qr_content = generate_qr_code(verify_url)
-    p.drawImage(ImageReader(BytesIO(qr_content.read())), qr_x, qr_y, width=qr_size, height=qr_size)
+    p.drawImage(ImageReader(BytesIO(qr_content.read())), qr_x, strip_y, width=qr_size, height=qr_size)
 
-    p.setFont("Helvetica-Bold", 8)
-    p.setFillColor(HexColor("#ffffff"))
-    p.drawString(margin_x + 0.18 * inch, banner_y + 0.44 * inch, "DOCUMENT VERIFICATION")
-    p.setFont("Helvetica", 7.5)
-    p.setFillColor(HexColor("#cbd5e1"))
-    p.drawString(margin_x + 0.18 * inch, banner_y + 0.26 * inch, f"Verify authenticity: {verify_url}")
     p.setFont("Helvetica-Bold", 7.5)
-    p.drawString(margin_x + 0.18 * inch, banner_y + 0.1 * inch, f"ID: {data['document_id']}")
-
-    # Footer
+    p.setFillColor(HexColor("#0f172a"))
+    p.drawString(margin_x, strip_y + 0.36 * inch, f"Document Verification ID: {data['document_id']}")
     p.setFont("Helvetica", 7.5)
-    p.setFillColor(HexColor("#64748b"))
-    p.drawCentredString(
-        width / 2,
-        0.3 * inch,
-        "NEXLOOP EduTech  |  Learn. Intern. Grow.  |  This document is digitally generated.",
-    )
+    p.setFillColor(HexColor("#475569"))
+    p.drawString(margin_x, strip_y + 0.2 * inch, f"Verify authenticity online: {verify_url}")
+    p.drawString(margin_x, strip_y + 0.04 * inch, "NEXLOOP EduTech  |  Learn. Intern. Grow.  |  Digitally generated official document.")
 
     p.save()
     return ContentFile(buffer.getvalue())
