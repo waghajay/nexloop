@@ -1,3 +1,5 @@
+from io import BytesIO
+import ipaddress
 from ninja import Router
 from ninja.errors import HttpError
 from django.shortcuts import get_object_or_404
@@ -8,7 +10,12 @@ from apps.applications.models import InternshipApplication
 from apps.payments.models import Payment
 from .models import Document, DocumentVerification, PaymentReceipt
 from .schemas import VerificationOut
-from .services import generate_qr_code, generate_receipt_for_payment, generate_receipt_pdf
+from .services import (
+    generate_pdf,
+    generate_qr_code,
+    generate_receipt_for_payment,
+    generate_receipt_pdf,
+)
 
 router = Router(tags=["Documents"])
 
@@ -26,16 +33,18 @@ def download_document(request, document_type: str):
     
     if not document:
         raise HttpError(404, f"{document_type.replace('_', ' ').title()} not found. Please ensure your payment is complete.")
-    
-    # Ensure the file actually exists on disk
-    if not document.file or not document.file.storage.exists(document.file.name):
-        raise HttpError(500, "Document file is missing from storage.")
 
+    pdf_content = generate_pdf(
+        application,
+        document.document_type,
+        document.document_id,
+        snapshot=document.data_snapshot or None,
+    )
     return FileResponse(
-        document.file.open("rb"),
+        BytesIO(pdf_content.read()),
         as_attachment=True,
-        filename=document.file_name,
-        content_type="application/pdf"
+        filename=document.file_name or f"{document.document_type}_{document.document_id}.pdf",
+        content_type="application/pdf",
     )
 
 
@@ -54,13 +63,6 @@ def get_document_qr(request, document_type: str):
     ).first()
     if not document:
         raise HttpError(404, "Document not found")
-
-    if document.qr_code and document.qr_code.storage.exists(document.qr_code.name):
-        return FileResponse(
-            document.qr_code.open("rb"),
-            content_type="image/png",
-            filename=f"qr_{document.document_id}.png",
-        )
 
     qr_content = generate_qr_code(document.verification_url)
     return HttpResponse(qr_content.read(), content_type="image/png")
@@ -88,41 +90,45 @@ def download_payment_receipt(request, payment_id: int):
     if not receipt:
         receipt = generate_receipt_for_payment(payment)
 
-    if receipt.file and receipt.file.storage.exists(receipt.file.name):
-        return FileResponse(
-            receipt.file.open("rb"),
-            as_attachment=True,
-            filename=receipt.file_name,
-            content_type="application/pdf",
-        )
-
-    pdf_bytes = generate_receipt_pdf(payment, receipt_number=receipt.receipt_number)
-    resp = HttpResponse(pdf_bytes, content_type="application/pdf")
-    resp["Content-Disposition"] = (
-        f'attachment; filename="{receipt.file_name}"'
+    pdf_bytes = generate_receipt_pdf(
+        payment,
+        receipt_number=receipt.receipt_number,
+        snapshot=receipt.data_snapshot or None,
     )
-    return resp
+    return FileResponse(
+        BytesIO(pdf_bytes),
+        as_attachment=True,
+        filename=receipt.file_name,
+        content_type="application/pdf",
+    )
 
 # --- Public Verification Endpoint ---
+
+def _get_client_ip(request) -> str | None:
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
+    raw_ip = forwarded.split(",")[0].strip() if forwarded else request.META.get("REMOTE_ADDR")
+    if not raw_ip:
+        return None
+    try:
+        return str(ipaddress.ip_address(raw_ip.strip()))
+    except ValueError:
+        return None
+
 
 @router.get("/verify/{document_id}/", auth=None, response=VerificationOut)
 def verify_document(request, document_id: str):
     """Public endpoint for anyone to verify a document by scanning the QR code."""
     document = Document.objects.filter(document_id=document_id).first()
-    
-    # Log the verification attempt
-    ip = request.META.get("REMOTE_ADDR")
-    ua = request.META.get("HTTP_USER_AGENT", "")
-    
+
     if not document:
         raise HttpError(404, "Document not found")
 
-    # Log verification
+    # Log verification safely behind proxies
     DocumentVerification.objects.create(
         document=document,
-        ip_address=ip,
-        user_agent=ua,
-        is_valid=document.is_valid
+        ip_address=_get_client_ip(request),
+        user_agent=(request.META.get("HTTP_USER_AGENT") or "")[:500],
+        is_valid=document.is_valid,
     )
 
     app = document.application
