@@ -1,0 +1,9 @@
+# 08 — End-to-End Testing
+
+| Journey | Scope | Status | Evidence |
+|---|---|---|---|
+| **Journey A: New Student Registration** | Homepage → `/register` → email verification → `/login` → `/student/dashboard` | [PASS] | Live Django server logs (`POST /api/v1/auth/register/ 200`, `POST /api/v1/auth/verify-email/ 200`, `POST /api/v1/auth/login/ 200`, `GET /api/v1/dashboard/student/ 200`) |
+| **Journey B: First Installment & Offer Letter** | `first-initiate/` → Razorpay test checkout → `first-verify/` + webhook → Offer Letter PDF download | [PASS] | Live Django server logs (`POST /api/v1/payments/first-initiate/ 200`, `POST /api/v1/payments/first-verify/ 200`, `POST /api/v1/payments/webhook/ 200`, `GET /api/v1/documents/download/offer_letter/ 200 11148`) |
+| **Journey C: Second Installment & Certificate** | Admin publishes campaign (`college_id` or global) → student pays `₹1,000` → Certificate available | [PARTIAL] | Model migration (`payments.0002_secondinstallmentcampaign_college`), `second-initiate/`, `second-verify/`, and eligibility gating implemented and compiled; end-to-end Razorpay test payment for 2nd installment not yet executed live |
+| **Journey D: Public Document Verification** | `/verify` & `/student/verify` with valid ID, revoked ID, nonexistent ID (`404`), and `?id=` QR URL | [PASS] | Live `/verify?id=NXL-PINCL-OL-2026-00006` confirmed in user screenshot; `404` `IntegrityError` fixed in `apps/documents/api.py`; all 5 states verified in CDP |
+| **Journey E: Admin Operations** | Admin login → `/admin/dashboard`, `/admin/students`, `/admin/colleges`, `/admin/programs`, `/admin/applications`, `/admin/payments`, `/admin/documents`, `/admin/reports`, `/admin/settings` | [PASS] | Live Django logs (`GET /api/v1/dashboard/admin/stats/ 200`, `GET /api/v1/admin/students/ 200`, `GET /api/v1/admin/colleges/ 200`, `GET /api/v1/admin/schedules/ 200`, `GET /api/v1/admin/programs/ 200`) |
