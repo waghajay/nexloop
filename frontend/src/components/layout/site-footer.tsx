@@ -38,10 +38,18 @@ export function SiteFooter() {
           <ul className="space-y-2 text-sm text-muted-foreground">
             <li>
               <a
-                href="mailto:support@nexloop.edu"
+                href={`mailto:${BRAND.email}`}
                 className="hover:text-foreground"
               >
-                support@nexloop.edu
+                {BRAND.email}
+              </a>
+            </li>
+            <li>
+              <a
+                href={BRAND.phoneHref}
+                className="hover:text-foreground"
+              >
+                {BRAND.phone}
               </a>
             </li>
             <li>
@@ -58,8 +66,23 @@ export function SiteFooter() {
         </div>
 
         <div>
-          <h4 className="font-semibold mb-3 text-sm">Portal</h4>
+          <h4 className="font-semibold mb-3 text-sm">Legal &amp; Portal</h4>
           <ul className="space-y-2 text-sm text-muted-foreground">
+            <li>
+              <Link href="/terms" className="hover:text-foreground">
+                Terms &amp; Conditions
+              </Link>
+            </li>
+            <li>
+              <Link href="/privacy-policy" className="hover:text-foreground">
+                Privacy Policy
+              </Link>
+            </li>
+            <li>
+              <Link href="/refund-policy" className="hover:text-foreground">
+                Refund Policy
+              </Link>
+            </li>
             <li>
               <Link href="/login" className="hover:text-foreground">
                 Student Login
@@ -68,11 +91,6 @@ export function SiteFooter() {
             <li>
               <Link href="/register" className="hover:text-foreground">
                 Apply for Internship
-              </Link>
-            </li>
-            <li>
-              <Link href="/about" className="hover:text-foreground">
-                About {BRAND.name}
               </Link>
             </li>
           </ul>

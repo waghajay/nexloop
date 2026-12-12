@@ -5,6 +5,9 @@ export const BRAND = {
   tagline: "Learn. Intern. Grow.",
   partner: "Pinnacle Technologies",
   issuingOrganizations: ["NEXLOOP EduTech", "Pinnacle Technologies"],
+  email: "contact@nexloopedutech.in",
+  phone: "+91 75075 74789",
+  phoneHref: "tel:+917507574789",
 } as const;
 
 export const NAV_LINKS: NavItem[] = [

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mail, MapPin, ShieldCheck } from "lucide-react";
+import { Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { BRAND } from "@/lib/constants";
@@ -30,16 +30,27 @@ export default function ContactPage() {
         <Card>
           <CardHeader>
             <Mail className="h-6 w-6 text-primary mb-2" />
-            <CardTitle>Email Support</CardTitle>
+            <CardTitle>Email &amp; Phone Support</CardTitle>
           </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            <a
-              href="mailto:support@nexloop.edu"
-              className="text-primary font-medium hover:underline"
-            >
-              support@nexloop.edu
-            </a>
-            <p className="mt-1 text-xs">
+          <CardContent className="space-y-2 text-sm text-muted-foreground">
+            <div>
+              <a
+                href={`mailto:${BRAND.email}`}
+                className="text-primary font-medium hover:underline"
+              >
+                {BRAND.email}
+              </a>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Phone className="h-3.5 w-3.5 text-primary shrink-0" />
+              <a
+                href={BRAND.phoneHref}
+                className="text-foreground font-medium hover:underline"
+              >
+                {BRAND.phone}
+              </a>
+            </div>
+            <p className="pt-1 text-xs">
               Student registration, payment receipts, and certificate queries.
             </p>
           </CardContent>

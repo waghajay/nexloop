@@ -9,5 +9,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/verify`, lastModified: now, priority: 0.8 },
     { url: `${base}/about`, lastModified: now, priority: 0.6 },
     { url: `${base}/contact`, lastModified: now, priority: 0.6 },
+    { url: `${base}/terms`, lastModified: now, priority: 0.4 },
+    { url: `${base}/privacy-policy`, lastModified: now, priority: 0.4 },
+    { url: `${base}/refund-policy`, lastModified: now, priority: 0.4 },
   ];
 }
