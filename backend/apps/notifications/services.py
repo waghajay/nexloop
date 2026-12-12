@@ -1,6 +1,4 @@
 import re
-from email.utils import parseaddr
-import requests
 from django.conf import settings
 from django.core.mail import send_mail
 from django.utils import timezone
@@ -157,38 +155,14 @@ def create_and_send_email(
     )
 
     try:
-        brevo_api_key = getattr(settings, "BREVO_API_KEY", "")
-        if brevo_api_key:
-            sender_name, sender_email = parseaddr(settings.DEFAULT_FROM_EMAIL)
-            payload = {
-                "sender": {
-                    "name": sender_name or "NEXLOOP EduTech",
-                    "email": sender_email or settings.DEFAULT_FROM_EMAIL,
-                },
-                "to": [{"email": to_email, "name": to_name or to_email}],
-                "subject": subject,
-                "htmlContent": html_body,
-                "textContent": body,
-            }
-            resp = requests.post(
-                "https://api.brevo.com/v3/smtp/email",
-                headers={
-                    "api-key": brevo_api_key,
-                    "Content-Type": "application/json",
-                },
-                json=payload,
-                timeout=10,
-            )
-            resp.raise_for_status()
-        else:
-            send_mail(
-                subject=subject,
-                message=body,
-                html_message=html_body,
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[to_email],
-                fail_silently=False,
-            )
+        send_mail(
+            subject=subject,
+            message=body,
+            html_message=html_body,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[to_email],
+            fail_silently=False,
+        )
         log.status = "sent"
         log.sent_at = timezone.now()
         log.save()
