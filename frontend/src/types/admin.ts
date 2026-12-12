@@ -202,3 +202,19 @@ export interface CreateScheduleInput {
   end_date: string;
   max_students?: number | null;
 }
+
+export type AdminReportType =
+  | "enrollments"
+  | "payments"
+  | "documents"
+  | "college_summary";
+
+export interface AdminReportPreview {
+  report_type: AdminReportType;
+  title: string;
+  generated_at: string;
+  headers: string[];
+  rows: string[][];
+  total: number;
+  summary: Record<string, string | number>;
+}

@@ -8,6 +8,8 @@ import type {
   AdminDocumentItem,
   AdminPaymentItem,
   AdminProgramItem,
+  AdminReportPreview,
+  AdminReportType,
   AdminScheduleItem,
   AdminStats,
   AdminStudentDetail,
@@ -211,5 +213,32 @@ export async function createCollegeSchedule(
     `/internships/colleges/${collegeId}/schedules/`,
     data
   );
+  return res.data;
+}
+
+export interface ReportFilterParams {
+  report_type: AdminReportType;
+  college_id?: number;
+  status?: string;
+  date_from?: string;
+  date_to?: string;
+}
+
+export async function previewAdminReport(
+  params: ReportFilterParams
+): Promise<AdminReportPreview> {
+  const res = await api.get<AdminReportPreview>("/admin/reports/preview/", {
+    params,
+  });
+  return res.data;
+}
+
+export async function exportAdminReport(
+  params: ReportFilterParams & { format: "csv" | "pdf" }
+): Promise<Blob> {
+  const res = await api.get<Blob>("/admin/reports/export/", {
+    params,
+    responseType: "blob",
+  });
   return res.data;
 }

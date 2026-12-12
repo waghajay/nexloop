@@ -1,5 +1,8 @@
+from datetime import date
+from io import BytesIO
 from typing import Optional
 from django.db.models import Count, Q
+from django.http import FileResponse
 from django.utils import timezone
 from ninja import Router, Schema
 from ninja.errors import HttpError
@@ -548,6 +551,80 @@ def list_admin_audit_logs(
         "page": page,
         "page_size": page_size,
     }
+
+
+@router.get("/reports/preview/", auth=JWTAuth())
+def preview_admin_report(
+    request,
+    report_type: str = "enrollments",
+    college_id: Optional[int] = None,
+    status: Optional[str] = None,
+    date_from: Optional[date] = None,
+    date_to: Optional[date] = None,
+):
+    _require_admin(request)
+    from .reports import build_report_data
+
+    try:
+        report = build_report_data(
+            report_type,
+            college_id=college_id,
+            status=status,
+            date_from=date_from,
+            date_to=date_to,
+        )
+    except ValueError as exc:
+        raise HttpError(400, str(exc))
+
+    return {
+        **report,
+        "rows": report["rows"][:50],
+    }
+
+
+@router.get("/reports/export/", auth=JWTAuth())
+def export_admin_report(
+    request,
+    report_type: str = "enrollments",
+    format: str = "csv",
+    college_id: Optional[int] = None,
+    status: Optional[str] = None,
+    date_from: Optional[date] = None,
+    date_to: Optional[date] = None,
+):
+    _require_admin(request)
+    from .reports import build_report_data, render_report_csv, render_report_pdf
+
+    fmt = format.lower().strip()
+    if fmt not in ("csv", "pdf"):
+        raise HttpError(400, "Unsupported format. Use 'csv' or 'pdf'.")
+
+    try:
+        report = build_report_data(
+            report_type,
+            college_id=college_id,
+            status=status,
+            date_from=date_from,
+            date_to=date_to,
+        )
+    except ValueError as exc:
+        raise HttpError(400, str(exc))
+
+    stamp = timezone.now().strftime("%Y-%m-%d")
+    filename = f"nexloop-{report_type}-{stamp}.{fmt}"
+    if fmt == "csv":
+        payload = render_report_csv(report)
+        content_type = "text/csv; charset=utf-8"
+    else:
+        payload = render_report_pdf(report)
+        content_type = "application/pdf"
+
+    return FileResponse(
+        BytesIO(payload),
+        as_attachment=True,
+        filename=filename,
+        content_type=content_type,
+    )
 
 
 @router.get("/accounts/", auth=JWTAuth())

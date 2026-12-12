@@ -351,3 +351,53 @@ class TestDynamicDocumentGeneration:
         assert r2.status_code == 200
         assert r1.json() == r2.json()
         assert mock_order.call_count == 1
+
+    def test_admin_report_preview_and_csv_pdf_export(self, client):
+        college = College.objects.create(
+            name="DYPCOE", code="DYP", city="Pune", state="Maharashtra"
+        )
+        program = InternshipProgram.objects.create(
+            title="AI Foundations",
+            slug="ai-foundations",
+            description="AI track",
+            domain="Data Science",
+            duration_weeks=8,
+            first_installment=Decimal("999.00"),
+            second_installment=Decimal("1000.00"),
+            total_fee=Decimal("1999.00"),
+            is_published=True,
+        )
+        schedule = CollegeInternshipSchedule.objects.create(
+            college=college,
+            internship_program=program,
+            start_date=date(2026, 8, 1),
+            end_date=date(2026, 10, 1),
+            max_students=40,
+            is_active=True,
+        )
+        _create_student_app("repstudent@example.com", "Riya", "Patil", college, program, schedule)
+        admin = User.objects.create_user(
+            email="repadmin@example.com",
+            password="AdminPassword123!",
+            first_name="Report",
+            last_name="Admin",
+            role="admin",
+            is_staff=True,
+        )
+        headers = _auth_headers(admin)
+
+        prev = client.get("/api/v1/admin/reports/preview/?report_type=enrollments", **headers)
+        assert prev.status_code == 200
+        prev_data = prev.json()
+        assert prev_data["total"] >= 1
+        assert "Student Name" in prev_data["headers"]
+
+        csv_resp = client.get("/api/v1/admin/reports/export/?report_type=enrollments&format=csv", **headers)
+        assert csv_resp.status_code == 200
+        csv_body = b"".join(csv_resp.streaming_content).decode("utf-8")
+        assert "Student Name" in csv_body
+        assert "repstudent@example.com" in csv_body
+
+        pdf_resp = client.get("/api/v1/admin/reports/export/?report_type=college_summary&format=pdf", **headers)
+        assert pdf_resp.status_code == 200
+        assert b"%PDF-1." in b"".join(pdf_resp.streaming_content)
