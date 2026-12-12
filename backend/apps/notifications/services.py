@@ -30,6 +30,7 @@ def render_nexloop_email_html(
 
     resolved_url = cta_url or _extract_first_url(body)
     resolved_label = escape(cta_label or "Open NEXLOOP Portal")
+    logo_url = f"{settings.FRONTEND_URL.rstrip('/')}/nexloop-logo.png"
 
     # Convert plain-text body paragraphs into clean HTML paragraphs, stripping raw URLs if we render a CTA button
     lines = [line.strip() for line in body.strip().splitlines() if line.strip()]
@@ -72,15 +73,15 @@ def render_nexloop_email_html(
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background-color:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 4px 12px rgba(15,23,42,0.06);">
           <!-- Header -->
           <tr>
-            <td style="background-color:#0f172a;padding:24px 28px;">
+            <td style="background-color:#ffffff;border-top:4px solid #0f172a;border-bottom:1px solid #e2e8f0;padding:20px 28px;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
-                  <td>
-                    <span style="display:inline-block;width:32px;height:32px;line-height:32px;text-align:center;background-color:#6d28d9;color:#ffffff;font-weight:800;font-size:16px;border-radius:8px;vertical-align:middle;">N</span>
-                    <span style="display:inline-block;margin-left:10px;vertical-align:middle;">
-                      <span style="display:block;color:#ffffff;font-size:16px;font-weight:800;letter-spacing:-0.02em;">NEXLOOP EduTech</span>
-                      <span style="display:block;color:#94a3b8;font-size:11px;">Learn. Intern. Grow. · Partnered with Pinnacle Technologies</span>
-                    </span>
+                  <td style="vertical-align:middle;">
+                    <img src="{logo_url}" alt="NEXLOOP EduTech" height="36" style="display:block;height:36px;width:auto;border:0;" />
+                  </td>
+                  <td align="right" style="vertical-align:middle;">
+                    <span style="display:block;color:#0f172a;font-size:12px;font-weight:700;">NEXLOOP EduTech</span>
+                    <span style="display:block;color:#64748b;font-size:11px;">Partnered with Pinnacle Technologies</span>
                   </td>
                 </tr>
               </table>
