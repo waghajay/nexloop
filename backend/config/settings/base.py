@@ -78,7 +78,7 @@ RAZORPAY_KEY_SECRET = env("RAZORPAY_KEY_SECRET")
 RAZORPAY_WEBHOOK_SECRET = env("RAZORPAY_WEBHOOK_SECRET")
 
 
-# --- Email Settings (Gmail SMTP) ---
+# --- Email Settings (Brevo HTTPS API on Render + SMTP fallback) ---
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 EMAIL_HOST = env("EMAIL_HOST", "smtp.gmail.com")
 EMAIL_PORT = env_int("EMAIL_PORT", 587)
@@ -90,6 +90,7 @@ DEFAULT_FROM_EMAIL = env(
     "DEFAULT_FROM_EMAIL",
     f"NEXLOOP EduTech <{EMAIL_HOST_USER}>" if EMAIL_HOST_USER else "NEXLOOP EduTech <noreply@nexloopedutech.in>",
 )
+BREVO_API_KEY = env("BREVO_API_KEY", "")
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
