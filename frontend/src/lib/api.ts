@@ -8,9 +8,10 @@ export const api = axios.create({
 
 const PUBLIC_GET_PREFIXES = [
   "/internships",
-  "/colleges",
   "/documents/verify",
 ];
+
+const PUBLIC_EXACT_GET_PATHS = ["/colleges", "/colleges/"];
 
 const PUBLIC_AUTH_PATHS = [
   "/auth/register/",
@@ -20,6 +21,7 @@ const PUBLIC_AUTH_PATHS = [
   "/auth/forgot-password/",
   "/auth/reset-password/",
   "/auth/refresh/",
+  "/colleges/request/",
 ];
 
 function isPublic(url?: string, method?: string): boolean {
@@ -27,9 +29,12 @@ function isPublic(url?: string, method?: string): boolean {
   const normalizedMethod = (method ?? "get").toLowerCase();
   if (
     normalizedMethod === "get" &&
-    PUBLIC_GET_PREFIXES.some(
-      (p) => url === p || url.startsWith(`${p}/`) || url.startsWith(`${p}?`)
-    )
+    (PUBLIC_EXACT_GET_PATHS.some(
+      (p) => url === p || url.startsWith(`${p}?`)
+    ) ||
+      PUBLIC_GET_PREFIXES.some(
+        (p) => url === p || url.startsWith(`${p}/`) || url.startsWith(`${p}?`)
+      ))
   ) {
     return true;
   }

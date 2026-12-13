@@ -53,7 +53,7 @@ export default function AdminCollegesPage() {
         loadAdminColleges(),
         loadAdminPrograms(),
         loadAdminSchedules(),
-        fetchCollegeRequests("all").catch(() => ({ items: [], total: 0 })),
+        fetchCollegeRequests("all"),
       ]);
       setColleges(collegeList);
       setPrograms(programList);
