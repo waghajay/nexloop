@@ -38,7 +38,9 @@ def process_successful_payment(payment, razorpay_payment_id):
     payment.save()
 
     from apps.documents.services import generate_receipt_for_payment
+    from apps.referrals.services import qualify_referral_on_payment
     generate_receipt_for_payment(payment)
+    qualify_referral_on_payment(payment)
 
     application = payment.application
     student_user = application.student.user

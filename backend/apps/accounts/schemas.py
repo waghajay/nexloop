@@ -1,3 +1,4 @@
+from typing import Optional
 from ninja import Schema
 from pydantic import EmailStr, Field
 
@@ -14,6 +15,7 @@ class RegistrationIn(Schema):
     current_semester: int
     graduation_year: int
     internship_program_id: int  # Now used
+    referral_code: Optional[str] = None
 
 class LoginIn(Schema):
     email: EmailStr

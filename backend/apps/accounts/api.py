@@ -47,42 +47,48 @@ def register(request, data: RegistrationIn):
     except CollegeInternshipSchedule.DoesNotExist:
         raise HttpError(400, "No active schedule for this college and program combination")
 
-    # Create User & Profile
-    user = User.objects.create_user(
-        email=data.email,
-        password=data.password,
-        first_name=data.first_name,
-        last_name=data.last_name,
-        role="student"
-    )
+    # Create User, Profile, Application, and optional Referral atomically
+    from django.db import transaction
+    from apps.referrals.services import ensure_student_referral_code, register_referral_for_user
 
     token = secrets.token_urlsafe(32)
     expires_at = timezone.now() + timedelta(hours=24)
 
-    student_profile = StudentProfile.objects.create(
-        user=user,
-        mobile_number=data.mobile_number,
-        college=college,
-        degree=data.degree,
-        branch=data.branch,
-        current_year=data.current_year,
-        current_semester=data.current_semester,
-        graduation_year=data.graduation_year,
-        verification_token=token,
-        verification_token_expires=expires_at
-    )
+    with transaction.atomic():
+        user = User.objects.create_user(
+            email=data.email,
+            password=data.password,
+            first_name=data.first_name,
+            last_name=data.last_name,
+            role="student"
+        )
 
-    # Create Application
-    InternshipApplication.objects.create(
-        student=student_profile,
-        internship_program=program,
-        college=college,
-        college_schedule=schedule,
-        first_installment_amount=program.first_installment,
-        second_installment_amount=program.second_installment,
-        total_fee_amount=program.total_fee,
-        status="pending"
-    )
+        student_profile = StudentProfile.objects.create(
+            user=user,
+            mobile_number=data.mobile_number,
+            college=college,
+            degree=data.degree,
+            branch=data.branch,
+            current_year=data.current_year,
+            current_semester=data.current_semester,
+            graduation_year=data.graduation_year,
+            verification_token=token,
+            verification_token_expires=expires_at
+        )
+        ensure_student_referral_code(student_profile)
+        register_referral_for_user(user, data.referral_code)
+
+        # Create Application
+        InternshipApplication.objects.create(
+            student=student_profile,
+            internship_program=program,
+            college=college,
+            college_schedule=schedule,
+            first_installment_amount=program.first_installment,
+            second_installment_amount=program.second_installment,
+            total_fee_amount=program.total_fee,
+            status="pending"
+        )
     
         # Send Verification Email
     from apps.notifications.services import create_and_send_email

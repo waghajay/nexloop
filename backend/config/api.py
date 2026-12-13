@@ -11,6 +11,7 @@ from apps.documents.api import router as documents_router # Add this
 from apps.notifications.api import router as notifications_router # Add this
 from apps.dashboard.api import router as dashboard_router  # Add this
 from apps.dashboard.admin_api import router as admin_router
+from apps.referrals.api import router as referrals_router
 
 api = NinjaAPI(
     title="NEXLOOP EduTech API",
@@ -30,3 +31,4 @@ api.add_router("/documents", documents_router) # Add this
 api.add_router("/notifications", notifications_router) # Add this
 api.add_router("/dashboard", dashboard_router) # Add this
 api.add_router("/admin", admin_router)
+api.add_router("/referrals", referrals_router)

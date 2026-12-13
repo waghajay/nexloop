@@ -70,6 +70,7 @@ INSTALLED_APPS = [
     "apps.documents", # <-- Add this
     "apps.notifications", # <-- Add this
     "apps.dashboard", # <-- Add this
+    "apps.referrals",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
