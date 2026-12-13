@@ -21,6 +21,7 @@ export function RegisterForm() {
   const [colleges, setColleges] = React.useState<CollegeOption[]>([]);
   const [programs, setPrograms] = React.useState<ProgramOption[]>([]);
   const [loadingOptions, setLoadingOptions] = React.useState(true);
+  const [appliedRef, setAppliedRef] = React.useState<string | null>(null);
   const [showCollegeRequest, setShowCollegeRequest] = React.useState(false);
   const [reqSubmitting, setReqSubmitting] = React.useState(false);
   const [reqCollege, setReqCollege] = React.useState({
@@ -59,8 +60,17 @@ export function RegisterForm() {
   React.useEffect(() => {
     if (typeof window !== "undefined") {
       const refParam = new URLSearchParams(window.location.search).get("ref");
-      if (refParam) {
-        setValue("referralCode", refParam.trim().toUpperCase());
+      if (refParam && refParam.trim()) {
+        const cleanRef = refParam.trim().toUpperCase();
+        window.sessionStorage.setItem("nexloop_ref", cleanRef);
+        setValue("referralCode", cleanRef);
+        setAppliedRef(cleanRef);
+      } else {
+        const storedRef = window.sessionStorage.getItem("nexloop_ref");
+        if (storedRef) {
+          setValue("referralCode", storedRef);
+          setAppliedRef(storedRef);
+        }
       }
     }
     Promise.all([fetchColleges(), fetchPrograms()])
@@ -307,6 +317,11 @@ export function RegisterForm() {
           placeholder="e.g. NXL-A7K29P"
           {...register("referralCode")}
         />
+        {appliedRef && (
+          <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
+            Invite link applied: <span className="font-mono font-semibold">{appliedRef}</span>
+          </p>
+        )}
         <FormFieldError message={errors.referralCode?.message} />
       </div>
 

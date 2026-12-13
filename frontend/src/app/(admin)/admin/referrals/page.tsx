@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   Award,
   CheckCircle2,
+  Copy,
   Download,
   Gift,
   Plus,
@@ -354,14 +355,28 @@ export default function AdminReferralsPage() {
                               label={c.is_active ? "Active" : "Paused"}
                             />
                           </TableCell>
-                          <TableCell className="text-right">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleToggleCentral(c.id)}
-                            >
-                              {c.is_active ? "Pause" : "Activate"}
-                            </Button>
+                          <TableCell className="text-right whitespace-nowrap">
+                            <div className="inline-flex gap-2">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                  const url = `${window.location.origin}/register?ref=${encodeURIComponent(c.code)}`;
+                                  void navigator.clipboard.writeText(url);
+                                  toast.success(`Copied invite link for ${c.code}`);
+                                }}
+                              >
+                                <Copy className="mr-1.5 h-3.5 w-3.5" />
+                                Copy Link
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleToggleCentral(c.id)}
+                              >
+                                {c.is_active ? "Pause" : "Activate"}
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}
