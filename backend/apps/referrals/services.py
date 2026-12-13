@@ -139,6 +139,14 @@ def qualify_referral_on_payment(payment: Payment) -> Referral | None:
             referral.reward_amount = (
                 total_paid * referral.reward_percent / Decimal("100")
             ).quantize(Decimal("0.01"))
+            if referral.reward_percent > 0:
+                remaining = referral.reward_amount - referral.paid_out_amount
+                if referral.paid_out_amount > 0 and remaining > 0:
+                    referral.payout_status = "partially_paid"
+                elif referral.paid_out_amount > 0 and remaining <= 0:
+                    referral.payout_status = "paid"
+                else:
+                    referral.payout_status = "pending"
         else:
             referral.reward_amount = Decimal("0.00")
 

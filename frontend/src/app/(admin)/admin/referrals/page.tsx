@@ -6,9 +6,11 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  Eye,
   Gift,
   Plus,
   Sparkles,
+  Trophy,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -20,6 +22,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -100,6 +109,9 @@ export default function AdminReferralsPage() {
   const [loading, setLoading] = React.useState(true);
   const [typeFilter, setTypeFilter] = React.useState<string>("all");
   const [payoutFilter, setPayoutFilter] = React.useState<string>("all");
+  const [selectedRankUser, setSelectedRankUser] = React.useState<
+    AdminReferralOverview["user_wise"][number] | null
+  >(null);
 
   const [newCode, setNewCode] = React.useState({
     code: "",
@@ -387,6 +399,65 @@ export default function AdminReferralsPage() {
             </CardContent>
           </Card>
 
+          {/* Rank Leaderboard */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Trophy className="h-5 w-5 text-amber-500" />
+                Referral Rank Leaderboard
+              </CardTitle>
+              <CardDescription>
+                Ranked by qualified referrals. Click Details to view phone number
+                and email.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="overflow-x-auto">
+              {data.user_wise.length === 0 ? (
+                <EmptyState
+                  icon={<Trophy className="h-5 w-5" />}
+                  title="No ranked referrers yet"
+                  description="Rankings will appear once students refer peers."
+                />
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Rank</TableHead>
+                      <TableHead>User Name</TableHead>
+                      <TableHead>Referral Count</TableHead>
+                      <TableHead className="text-right">Details</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {data.user_wise.map((u, idx) => (
+                      <TableRow key={u.user_id}>
+                        <TableCell className="font-bold whitespace-nowrap">
+                          #{idx + 1}
+                        </TableCell>
+                        <TableCell className="font-medium whitespace-nowrap">
+                          {u.name}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          {u.qualified_referrals} qualified ({u.total_referrals} total)
+                        </TableCell>
+                        <TableCell className="text-right whitespace-nowrap">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setSelectedRankUser(u)}
+                          >
+                            <Eye className="mr-1.5 h-3.5 w-3.5" />
+                            Details
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+
           {/* User-Wise Referral Summary */}
           <Card>
             <CardHeader>
@@ -485,6 +556,7 @@ export default function AdminReferralsPage() {
                 >
                   <option value="all">All Payout States</option>
                   <option value="pending">Pending Payout</option>
+                  <option value="partially_paid">Partially Paid (Diff Due)</option>
                   <option value="paid">Paid Out</option>
                   <option value="manual_contact_pending">
                     11+ Outreach Pending
@@ -508,8 +580,9 @@ export default function AdminReferralsPage() {
                       <TableHead>Referrer</TableHead>
                       <TableHead>Referred Student</TableHead>
                       <TableHead>Rank / Tier</TableHead>
+                      <TableHead>Installments</TableHead>
                       <TableHead>Paid Fee</TableHead>
-                      <TableHead>Reward</TableHead>
+                      <TableHead>Reward / Balance Due</TableHead>
                       <TableHead>Payout Status</TableHead>
                       <TableHead className="text-right">Action</TableHead>
                     </TableRow>
@@ -541,25 +614,48 @@ export default function AdminReferralsPage() {
                           {r.tier}
                         </TableCell>
                         <TableCell className="text-xs whitespace-nowrap">
+                          <div>1st: {r.first_installment_paid ? "Paid" : "Pending"}</div>
+                          <div className="text-muted-foreground">
+                            2nd: {r.second_installment_paid ? "Paid" : "Pending"}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-xs whitespace-nowrap">
                           ₹{r.qualified_paid_amount}
                         </TableCell>
                         <TableCell className="font-medium text-xs whitespace-nowrap">
-                          {r.tier === "exclusive_manual"
-                            ? "Exclusive"
-                            : `₹${r.reward_amount}`}
+                          {r.tier === "exclusive_manual" ? (
+                            "Exclusive"
+                          ) : (
+                            <div>
+                              <div>Total: ₹{r.reward_amount}</div>
+                              {Number(r.paid_out_amount) > 0 && (
+                                <div className="text-[11px] text-muted-foreground">
+                                  Paid: ₹{r.paid_out_amount}
+                                </div>
+                              )}
+                              {Number(r.remaining_payout_amount) > 0 && (
+                                <div className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                                  Due: ₹{r.remaining_payout_amount}
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </TableCell>
                         <TableCell className="text-xs capitalize whitespace-nowrap">
                           {r.payout_status.replaceAll("_", " ")}
                         </TableCell>
                         <TableCell className="text-right whitespace-nowrap">
-                          {r.payout_status === "pending" && (
+                          {(r.payout_status === "pending" ||
+                            r.payout_status === "partially_paid") && (
                             <Button
                               size="sm"
                               variant="outline"
                               onClick={() => handlePayoutAction(r.id, "paid")}
                             >
                               <CheckCircle2 className="mr-1.5 h-3.5 w-3.5 text-emerald-600" />
-                              Mark Paid
+                              {r.payout_status === "partially_paid"
+                                ? `Pay Diff (₹${r.remaining_payout_amount})`
+                                : "Mark Paid"}
                             </Button>
                           )}
                           {r.payout_status === "manual_contact_pending" && (
@@ -584,6 +680,55 @@ export default function AdminReferralsPage() {
           </Card>
         </>
       )}
+
+      <Dialog
+        open={selectedRankUser !== null}
+        onOpenChange={(open) => {
+          if (!open) setSelectedRankUser(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{selectedRankUser?.name}</DialogTitle>
+            <DialogDescription>
+              Referrer contact and performance details
+            </DialogDescription>
+          </DialogHeader>
+          {selectedRankUser && (
+            <div className="space-y-3 text-sm">
+              <div className="flex justify-between border-b pb-2">
+                <span className="text-muted-foreground">Email</span>
+                <span className="font-medium">{selectedRankUser.email}</span>
+              </div>
+              <div className="flex justify-between border-b pb-2">
+                <span className="text-muted-foreground">Phone Number</span>
+                <span className="font-medium">
+                  {selectedRankUser.mobile_number}
+                </span>
+              </div>
+              <div className="flex justify-between border-b pb-2">
+                <span className="text-muted-foreground">Referral Code</span>
+                <span className="font-mono font-semibold">
+                  {selectedRankUser.referral_code}
+                </span>
+              </div>
+              <div className="flex justify-between border-b pb-2">
+                <span className="text-muted-foreground">Referrals</span>
+                <span className="font-medium">
+                  {selectedRankUser.qualified_referrals} qualified /{" "}
+                  {selectedRankUser.total_referrals} total
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Pending Payout</span>
+                <span className="font-semibold text-primary">
+                  ₹{selectedRankUser.pending_payout}
+                </span>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

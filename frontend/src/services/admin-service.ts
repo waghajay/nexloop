@@ -313,6 +313,7 @@ export interface AdminReferralOverview {
     user_id: number;
     name: string;
     email: string;
+    mobile_number: string;
     referral_code: string;
     total_referrals: number;
     qualified_referrals: number;
@@ -334,8 +335,12 @@ export interface AdminReferralOverview {
     qualified_rank: number | null;
     tier: string;
     reward_percent: string | null;
+    first_installment_paid: boolean;
+    second_installment_paid: boolean;
     qualified_paid_amount: string;
     reward_amount: string;
+    paid_out_amount: string;
+    remaining_payout_amount: string;
     payout_status: string;
     payout_reference: string;
     payout_notes: string;

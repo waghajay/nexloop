@@ -173,6 +173,121 @@ class TestReferralsAndCollegeRequests:
         assert ov_resp.status_code == 200
         assert len(ov_resp.json()["central_codes"]) == 1
 
+        # Verify deduplicated user_wise & partial payout difference tracking
+        ref_user = User.objects.create_user(
+            email="diffref@example.com",
+            password="StrongPassword123!",
+            first_name="Diff",
+            last_name="Owner",
+            role="student",
+        )
+        ref_prof = StudentProfile.objects.create(
+            user=ref_user,
+            mobile_number="+919999988888",
+            college=College.objects.create(
+                name="DiffCol", code="DIFC", city="Pune", state="Maharashtra"
+            ),
+            degree="B.Tech",
+            branch="CSE",
+            current_year=4,
+            current_semester=8,
+            graduation_year=2027,
+            email_verified=True,
+        )
+        diff_code = ensure_student_referral_code(ref_prof)
+        prog = InternshipProgram.objects.create(
+            title="Diff Prog",
+            slug="diff-prog",
+            description="desc",
+            domain="Frontend Development",
+            duration_weeks=8,
+            first_installment=Decimal("999.00"),
+            second_installment=Decimal("1000.00"),
+            total_fee=Decimal("1999.00"),
+            is_published=True,
+        )
+        sched = CollegeInternshipSchedule.objects.create(
+            college=ref_prof.college,
+            internship_program=prog,
+            start_date=date(2026, 7, 1),
+            end_date=date(2026, 9, 1),
+            max_students=50,
+            is_active=True,
+        )
+        for i in (1, 2):
+            u = User.objects.create_user(
+                email=f"diffstu{i}@example.com",
+                password="StrongPassword123!",
+                first_name=f"D{i}",
+                last_name="Stu",
+                role="student",
+            )
+            sp = StudentProfile.objects.create(
+                user=u,
+                mobile_number="+919876500000",
+                college=ref_prof.college,
+                degree="B.Tech",
+                branch="CSE",
+                current_year=3,
+                current_semester=6,
+                graduation_year=2028,
+                email_verified=True,
+            )
+            register_referral_for_user(u, diff_code)
+            app = InternshipApplication.objects.create(
+                student=sp,
+                internship_program=prog,
+                college=ref_prof.college,
+                college_schedule=sched,
+                status="email_verified",
+                first_installment_amount=Decimal("999.00"),
+                second_installment_amount=Decimal("1000.00"),
+                total_fee_amount=Decimal("1999.00"),
+            )
+            p1 = Payment.objects.create(
+                application=app,
+                installment_type="first",
+                amount=Decimal("999.00"),
+                razorpay_order_id=f"ord_diff1_{i}",
+                status="pending",
+            )
+            with patch("apps.notifications.services.send_mail", return_value=1):
+                process_successful_payment(p1, f"pay_diff1_{i}")
+
+        # Mark 2nd referral (5% of 999 = 49.95) as paid
+        ref2 = Referral.objects.get(referrer_user=ref_user, qualified_rank=2)
+        assert ref2.reward_amount == Decimal("49.95")
+        pay_resp = client.post(
+            f"/api/v1/referrals/admin/{ref2.id}/payout/",
+            data={"payout_status": "paid"},
+            content_type="application/json",
+            **admin_headers,
+        )
+        assert pay_resp.status_code == 200
+
+        # Now referred student #2 pays 2nd installment (1000) -> total 1999 -> reward 99.95 -> 50.00 diff due
+        p2 = Payment.objects.create(
+            application=ref2.referred_user.student_profile.applications.first(),
+            installment_type="second",
+            amount=Decimal("1000.00"),
+            razorpay_order_id="ord_diff2_2",
+            status="pending",
+        )
+        with patch("apps.notifications.services.send_mail", return_value=1):
+            process_successful_payment(p2, "pay_diff2_2")
+
+        ref2.refresh_from_db()
+        assert ref2.reward_amount == Decimal("99.95")
+        assert ref2.paid_out_amount == Decimal("49.95")
+        assert ref2.payout_status == "partially_paid"
+
+        # Deduplicated user_wise has exactly 1 entry for ref_user
+        ov2 = client.get("/api/v1/referrals/admin/overview/", **admin_headers).json()
+        matching = [u for u in ov2["user_wise"] if u["user_id"] == ref_user.id]
+        assert len(matching) == 1
+        assert matching[0]["mobile_number"] == "+919999988888"
+        assert matching[0]["pending_payout"] == "50.00"
+
         # Public college request submission
         req_resp = client.post(
             "/api/v1/colleges/request/",

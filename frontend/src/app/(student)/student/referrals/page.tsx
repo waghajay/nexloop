@@ -221,8 +221,9 @@ export default function StudentReferralsPage() {
                 <TableRow>
                   <TableHead>Friend</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Installments</TableHead>
                   <TableHead>Tier</TableHead>
-                  <TableHead>Reward</TableHead>
+                  <TableHead>Reward / Balance Due</TableHead>
                   <TableHead>Payout Status</TableHead>
                   <TableHead>Date</TableHead>
                 </TableRow>
@@ -240,12 +241,27 @@ export default function StudentReferralsPage() {
                       />
                     </TableCell>
                     <TableCell className="text-xs whitespace-nowrap">
+                      <span>1st: {r.first_installment_paid ? "Paid" : "Pending"}</span>
+                      <span className="mx-1.5 text-muted-foreground">·</span>
+                      <span>2nd: {r.second_installment_paid ? "Paid" : "Pending"}</span>
+                    </TableCell>
+                    <TableCell className="text-xs whitespace-nowrap">
                       {TIER_LABELS[r.tier] ?? r.tier}
                     </TableCell>
-                    <TableCell className="font-medium whitespace-nowrap">
-                      {r.tier === "exclusive_manual"
-                        ? "Exclusive (Team Contact)"
-                        : `₹${r.reward_amount}`}
+                    <TableCell className="font-medium whitespace-nowrap text-xs">
+                      {r.tier === "exclusive_manual" ? (
+                        "Exclusive (Team Contact)"
+                      ) : (
+                        <div>
+                          <div>Total: ₹{r.reward_amount}</div>
+                          {Number(r.paid_out_amount) > 0 &&
+                            Number(r.remaining_payout_amount) > 0 && (
+                              <div className="text-[11px] text-amber-600 dark:text-amber-400">
+                                Paid ₹{r.paid_out_amount} · Due ₹{r.remaining_payout_amount}
+                              </div>
+                            )}
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell className="text-xs capitalize whitespace-nowrap">
                       {r.payout_status.replaceAll("_", " ")}

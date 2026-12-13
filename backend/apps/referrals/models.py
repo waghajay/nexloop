@@ -50,6 +50,7 @@ class Referral(models.Model):
     PAYOUT_STATUS_CHOICES = [
         ("not_applicable", "Not Applicable"),
         ("pending", "Pending Payout"),
+        ("partially_paid", "Partially Paid (Difference Due)"),
         ("paid", "Paid Out"),
         ("manual_contact_pending", "Manual Outreach Pending"),
         ("manual_contacted", "Manual Outreach Completed"),
@@ -87,6 +88,9 @@ class Referral(models.Model):
         max_digits=10, decimal_places=2, default=Decimal("0.00")
     )
     reward_amount = models.DecimalField(
+        max_digits=10, decimal_places=2, default=Decimal("0.00")
+    )
+    paid_out_amount = models.DecimalField(
         max_digits=10, decimal_places=2, default=Decimal("0.00")
     )
 

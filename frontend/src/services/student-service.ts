@@ -156,8 +156,12 @@ export interface StudentReferralItem {
   qualified_rank: number | null;
   tier: string;
   reward_percent: string | null;
+  first_installment_paid: boolean;
+  second_installment_paid: boolean;
   qualified_paid_amount: string;
   reward_amount: string;
+  paid_out_amount: string;
+  remaining_payout_amount: string;
   payout_status: string;
   created_at: string;
   qualified_at: string | null;
