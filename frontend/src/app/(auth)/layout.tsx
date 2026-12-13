@@ -1,14 +1,20 @@
 import Link from "next/link";
+import { NexloopLogo, PinnacleLogo } from "@/components/brand/brand-logo";
 import { BRAND } from "@/lib/constants";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen grid lg:grid-cols-2">
       <div className="hidden lg:flex flex-col justify-between bg-navy text-navy-foreground p-10">
-        <Link href="/" className="inline-flex items-center gap-2">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground font-bold">N</span>
-          <span className="font-display text-xl font-extrabold">{BRAND.name}</span>
-        </Link>
+        <div className="flex items-center gap-4">
+          <Link href="/" className="inline-flex items-center">
+            <NexloopLogo variant="homepage-dark" className="h-11" />
+          </Link>
+          <span className="text-white/30 text-lg">×</span>
+          <div className="rounded-lg bg-white px-2.5 py-1.5">
+            <PinnacleLogo className="h-9" />
+          </div>
+        </div>
         <div>
           <h2 className="font-display text-3xl font-extrabold leading-tight">
             Learn. Intern. Grow.
@@ -27,9 +33,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
       <div className="flex flex-col p-6 sm:p-10">
         <div className="lg:hidden mb-6">
-          <Link href="/" className="inline-flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground font-bold">N</span>
-            <span className="font-display text-xl font-extrabold">{BRAND.name}</span>
+          <Link href="/" className="inline-flex items-center">
+            <NexloopLogo variant="header" className="h-9" />
           </Link>
         </div>
         <div className="flex-1 flex items-center justify-center">

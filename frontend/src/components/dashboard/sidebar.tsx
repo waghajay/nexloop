@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { NexloopLogo } from "@/components/brand/brand-logo";
 import { useAuthStore } from "@/store/auth-store";
 
 export interface StudentNavItem {
@@ -65,15 +66,10 @@ export function StudentSidebarContent({
           onClick={onNavigate}
           className="flex items-center gap-2.5"
         >
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground font-bold">
-            N
+          <NexloopLogo variant="header-dark" className="h-8" />
+          <span className="text-[11px] font-medium text-navy-muted border-l border-white/15 pl-2.5">
+            Student
           </span>
-          <div className="leading-tight">
-            <span className="font-display text-base font-extrabold tracking-tight block">
-              NEXLOOP
-            </span>
-            <span className="text-[11px] text-navy-muted">Student Portal</span>
-          </div>
         </Link>
       </div>
 

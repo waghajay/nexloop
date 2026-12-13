@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="NEXLOOP">
+  <title>NEXLOOP</title>
+  <defs><clipPath id="top"><rect x="0" y="0" width="128" height="64"/></clipPath></defs>
+  <g fill="none" stroke-width="10">
+    <circle cx="45" cy="64" r="27" stroke="#0D9488"/>
+    <circle cx="83" cy="64" r="27" stroke="#F59E0B"/>
+    <circle cx="45" cy="64" r="27" stroke="#0D9488" clip-path="url(#top)"/>
+  </g>
+</svg>

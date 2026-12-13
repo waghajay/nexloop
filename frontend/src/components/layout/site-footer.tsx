@@ -1,23 +1,24 @@
 import Link from "next/link";
 import { BRAND, NAV_LINKS } from "@/lib/constants";
+import { NexloopLogo, PinnacleLogo } from "@/components/brand/brand-logo";
 
 export function SiteFooter() {
   return (
     <footer className="border-t bg-muted/40">
       <div className="container py-10 grid gap-8 md:grid-cols-4">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground font-bold">
-              N
-            </span>
-            <span className="font-display text-lg font-extrabold">
-              {BRAND.name}
-            </span>
-          </div>
+        <div className="space-y-3">
+          <Link href="/" className="inline-flex items-center">
+            <NexloopLogo variant="header" className="h-9" />
+          </Link>
           <p className="text-sm text-muted-foreground">{BRAND.tagline}</p>
-          <p className="text-xs text-muted-foreground">
-            In partnership with {BRAND.partner}
-          </p>
+          <div className="flex items-center gap-2.5 pt-1">
+            <div className="rounded-md bg-white px-2 py-1 border border-border/60">
+              <PinnacleLogo className="h-8" />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              In partnership with {BRAND.partner}
+            </p>
+          </div>
         </div>
 
         <div>

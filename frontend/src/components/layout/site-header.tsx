@@ -15,6 +15,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { BRAND, NAV_LINKS } from "@/lib/constants";
+import { NexloopLogo } from "@/components/brand/brand-logo";
 import { ThemeToggle } from "./theme-toggle";
 
 export function SiteHeader() {
@@ -24,13 +25,8 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 w-full border-b bg-background/80 backdrop-blur">
       <div className="container flex h-16 items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground font-bold">
-            N
-          </span>
-          <span className="font-display text-lg font-extrabold tracking-tight">
-            {BRAND.name}
-          </span>
+        <Link href="/" className="flex items-center gap-2 shrink-0">
+          <NexloopLogo variant="header" className="h-9" />
         </Link>
 
         <nav className="hidden lg:flex items-center gap-5">

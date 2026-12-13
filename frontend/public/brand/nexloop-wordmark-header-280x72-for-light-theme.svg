@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 72" width="280" height="72" role="img" aria-label="NEXLOOP">
+  <title>NEXLOOP</title>
+  <defs><clipPath id="top"><rect x="300" y="0" width="260" height="100"/></clipPath></defs>
+  <g transform="translate(-7.87 -11.85) scale(0.4785)">
+    <g stroke="#0F172A" fill="none" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M40,140 V60 L104,140 V60"/>
+      <path d="M182,60 H126 V140 H182 M126,100 H174"/>
+      <path d="M204,60 L274,140 M274,60 L204,140"/>
+      <path d="M296,60 V140 H348"/>
+      <path d="M522,140 V60 H556 A22,22 0 0 1 556,104 H522"/>
+    </g>
+    <g fill="none" stroke-width="12">
+      <circle cx="410" cy="100" r="34" stroke="#0D9488"/>
+      <circle cx="460" cy="100" r="34" stroke="#F59E0B"/>
+      <circle cx="410" cy="100" r="34" stroke="#0D9488" clip-path="url(#top)"/>
+    </g>
+  </g>
+</svg>
