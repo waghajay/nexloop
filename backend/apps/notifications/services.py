@@ -30,7 +30,9 @@ def render_nexloop_email_html(
 
     resolved_url = cta_url or _extract_first_url(body)
     resolved_label = escape(cta_label or "Open NEXLOOP Portal")
-    logo_url = f"{settings.FRONTEND_URL.rstrip('/')}/nexloop-logo.png"
+    base_url = settings.FRONTEND_URL.rstrip("/")
+    logo_url = f"{base_url}/nexloop-logo.png"
+    pinnacle_logo_url = f"{base_url}/brand/pinnacle-logo.png"
 
     # Convert plain-text body paragraphs into clean HTML paragraphs, stripping raw URLs if we render a CTA button
     lines = [line.strip() for line in body.strip().splitlines() if line.strip()]
@@ -77,11 +79,10 @@ def render_nexloop_email_html(
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td style="vertical-align:middle;">
-                    <img src="{logo_url}" alt="NEXLOOP EduTech" height="36" style="display:block;height:36px;width:auto;border:0;" />
+                    <img src="{logo_url}" alt="NEXLOOP EduTech" height="34" style="display:block;height:34px;width:auto;border:0;" />
                   </td>
                   <td align="right" style="vertical-align:middle;">
-                    <span style="display:block;color:#0f172a;font-size:12px;font-weight:700;">NEXLOOP EduTech</span>
-                    <span style="display:block;color:#64748b;font-size:11px;">Partnered with Pinnacle Technologies</span>
+                    <img src="{pinnacle_logo_url}" alt="Pinnacle Technologies" height="38" style="display:inline-block;height:38px;width:auto;border:0;vertical-align:middle;" />
                   </td>
                 </tr>
               </table>
