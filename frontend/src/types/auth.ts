@@ -40,6 +40,7 @@ export interface RegisterInput {
   current_semester: number;
   graduation_year: number;
   internship_program_id: number;
+  referral_code?: string;
 }
 
 export interface CollegeOption {

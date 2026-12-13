@@ -242,3 +242,153 @@ export async function exportAdminReport(
   });
   return res.data;
 }
+
+export interface CollegeRequestItem {
+  id: number;
+  name: string;
+  code: string;
+  city: string;
+  state: string;
+  requester_name: string;
+  requester_email: string;
+  status: "pending" | "approved" | "rejected";
+  admin_notes: string;
+  created_college_id: number | null;
+  created_at: string;
+}
+
+export async function fetchCollegeRequests(
+  status?: string
+): Promise<{ items: CollegeRequestItem[]; total: number }> {
+  const res = await api.get<{ items: CollegeRequestItem[]; total: number }>(
+    "/colleges/requests/",
+    { params: status && status !== "all" ? { status } : undefined }
+  );
+  return res.data;
+}
+
+export async function approveCollegeRequest(
+  requestId: number,
+  code?: string
+): Promise<{ message: string; college_id: number; code: string }> {
+  const res = await api.post<{ message: string; college_id: number; code: string }>(
+    `/colleges/requests/${requestId}/approve/`,
+    { code: code || null }
+  );
+  return res.data;
+}
+
+export async function rejectCollegeRequest(
+  requestId: number,
+  admin_notes?: string
+): Promise<{ message: string; id: number }> {
+  const res = await api.post<{ message: string; id: number }>(
+    `/colleges/requests/${requestId}/reject/`,
+    { admin_notes: admin_notes || "" }
+  );
+  return res.data;
+}
+
+export interface AdminReferralOverview {
+  kpis: {
+    total_referrals: number;
+    qualified_referrals: number;
+    pending_payout_total: string;
+    paid_out_total: string;
+    exclusive_pending_count: number;
+  };
+  central_codes: {
+    id: number;
+    code: string;
+    title: string;
+    description: string;
+    is_active: boolean;
+    max_uses: number | null;
+    total_uses: number;
+    qualified_uses: number;
+    revenue_generated: string;
+    created_at: string;
+  }[];
+  user_wise: {
+    user_id: number;
+    name: string;
+    email: string;
+    referral_code: string;
+    total_referrals: number;
+    qualified_referrals: number;
+    incentive_unlocked: boolean;
+    exclusive_tier: boolean;
+    total_earned: string;
+    pending_payout: string;
+    paid_out: string;
+  }[];
+  items: {
+    id: number;
+    referral_type: "user" | "central";
+    code_used: string;
+    referrer_name: string;
+    referrer_email: string;
+    referred_name: string;
+    referred_email: string;
+    status: string;
+    qualified_rank: number | null;
+    tier: string;
+    reward_percent: string | null;
+    qualified_paid_amount: string;
+    reward_amount: string;
+    payout_status: string;
+    payout_reference: string;
+    payout_notes: string;
+    created_at: string;
+    qualified_at: string | null;
+  }[];
+}
+
+export async function fetchAdminReferralOverview(params?: {
+  referral_type?: string;
+  payout_status?: string;
+}): Promise<AdminReferralOverview> {
+  const res = await api.get<AdminReferralOverview>("/referrals/admin/overview/", {
+    params,
+  });
+  return res.data;
+}
+
+export async function createCentralReferralCode(data: {
+  code: string;
+  title: string;
+  description?: string;
+  max_uses?: number | null;
+}): Promise<{ id: number; code: string; title: string }> {
+  const res = await api.post<{ id: number; code: string; title: string }>(
+    "/referrals/admin/central-codes/",
+    data
+  );
+  return res.data;
+}
+
+export async function toggleCentralReferralCode(
+  codeId: number
+): Promise<{ id: number; code: string; is_active: boolean }> {
+  const res = await api.post<{ id: number; code: string; is_active: boolean }>(
+    `/referrals/admin/central-codes/${codeId}/toggle/`,
+    {}
+  );
+  return res.data;
+}
+
+export async function updateReferralPayout(
+  referralId: number,
+  data: {
+    payout_status: string;
+    payout_reference?: string;
+    payout_notes?: string;
+  }
+): Promise<{ id: number; payout_status: string; payout_reference: string }> {
+  const res = await api.post<{
+    id: number;
+    payout_status: string;
+    payout_reference: string;
+  }>(`/referrals/admin/${referralId}/payout/`, data);
+  return res.data;
+}

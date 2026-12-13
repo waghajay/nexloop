@@ -142,4 +142,37 @@ export class StudentService {
     );
     return res.data;
   }
+
+  static async getMyReferrals(): Promise<StudentReferralOverview> {
+    const res = await api.get<StudentReferralOverview>("/referrals/me/");
+    return res.data;
+  }
+}
+
+export interface StudentReferralItem {
+  id: number;
+  referred_name: string;
+  status: "pending" | "qualified";
+  qualified_rank: number | null;
+  tier: string;
+  reward_percent: string | null;
+  qualified_paid_amount: string;
+  reward_amount: string;
+  payout_status: string;
+  created_at: string;
+  qualified_at: string | null;
+}
+
+export interface StudentReferralOverview {
+  referral_code: string;
+  share_url: string;
+  total_referrals: number;
+  qualified_referrals: number;
+  incentive_unlocked: boolean;
+  exclusive_tier_unlocked: boolean;
+  current_tier_label: string;
+  total_earned: string;
+  pending_payout: string;
+  paid_out: string;
+  referrals: StudentReferralItem[];
 }

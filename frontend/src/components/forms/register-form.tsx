@@ -12,7 +12,7 @@ import { PasswordInput } from "./password-input";
 import { FormFieldError } from "./form-field-error";
 import { registrationSchema, RegistrationFormData } from "@/lib/validation";
 import { register as registerApi } from "@/services/auth-service";
-import { fetchColleges, fetchPrograms } from "@/services/public-service";
+import { fetchColleges, fetchPrograms, submitCollegeRequest } from "@/services/public-service";
 import type { CollegeOption, ProgramOption } from "@/types/auth";
 import { toApiError } from "@/lib/api";
 
@@ -21,10 +21,20 @@ export function RegisterForm() {
   const [colleges, setColleges] = React.useState<CollegeOption[]>([]);
   const [programs, setPrograms] = React.useState<ProgramOption[]>([]);
   const [loadingOptions, setLoadingOptions] = React.useState(true);
+  const [showCollegeRequest, setShowCollegeRequest] = React.useState(false);
+  const [reqSubmitting, setReqSubmitting] = React.useState(false);
+  const [reqCollege, setReqCollege] = React.useState({
+    name: "",
+    code: "",
+    city: "",
+    state: "",
+  });
 
   const {
       register,
       handleSubmit,
+      setValue,
+      getValues,
       formState: { errors, isSubmitting },
     } = useForm<RegistrationFormData>({
       resolver: zodResolver(registrationSchema),
@@ -42,10 +52,17 @@ export function RegisterForm() {
         currentSemester: "",
         graduationYear: "",
         internshipProgramId: "",
+        referralCode: "",
       },
     });
 
   React.useEffect(() => {
+    if (typeof window !== "undefined") {
+      const refParam = new URLSearchParams(window.location.search).get("ref");
+      if (refParam) {
+        setValue("referralCode", refParam.trim().toUpperCase());
+      }
+    }
     Promise.all([fetchColleges(), fetchPrograms()])
       .then(([c, p]) => {
         setColleges(c.filter((x) => x.is_active) as CollegeOption[]);
@@ -56,7 +73,7 @@ export function RegisterForm() {
         toast.error("Could not load colleges / programs. Is the backend running?");
       })
       .finally(() => setLoadingOptions(false));
-  }, []);
+  }, [setValue]);
 
   const onSubmit = async (values: RegistrationFormData) => {
     try {
@@ -73,6 +90,9 @@ export function RegisterForm() {
         current_semester: Number(values.currentSemester),
         graduation_year: Number(values.graduationYear),
         internship_program_id: Number(values.internshipProgramId),
+        ...(values.referralCode?.trim()
+          ? { referral_code: values.referralCode.trim().toUpperCase() }
+          : {}),
       });
       toast.success("Registration successful! Check your email to verify.");
       router.push(`/verify-email?email=${encodeURIComponent(values.email)}`);
@@ -137,6 +157,99 @@ export function RegisterForm() {
           ))}
         </select>
         <FormFieldError message={errors.collegeId?.message} />
+        <div className="mt-1.5">
+          <button
+            type="button"
+            onClick={() => setShowCollegeRequest((prev) => !prev)}
+            className="text-xs font-medium text-primary hover:underline"
+          >
+            {showCollegeRequest
+              ? "Hide college request form"
+              : "Can't find your college? Request to add it"}
+          </button>
+        </div>
+
+        {showCollegeRequest && (
+          <div className="mt-3 rounded-lg border bg-muted/40 p-4 space-y-3">
+            <p className="text-xs font-semibold text-foreground">
+              Request College Addition (Admin will review &amp; add it)
+            </p>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <Input
+                placeholder="College Name *"
+                value={reqCollege.name}
+                onChange={(e) =>
+                  setReqCollege((s) => ({ ...s, name: e.target.value }))
+                }
+              />
+              <Input
+                placeholder="College Code (optional, e.g. PICT)"
+                value={reqCollege.code}
+                onChange={(e) =>
+                  setReqCollege((s) => ({
+                    ...s,
+                    code: e.target.value.toUpperCase(),
+                  }))
+                }
+              />
+              <Input
+                placeholder="City *"
+                value={reqCollege.city}
+                onChange={(e) =>
+                  setReqCollege((s) => ({ ...s, city: e.target.value }))
+                }
+              />
+              <Input
+                placeholder="State *"
+                value={reqCollege.state}
+                onChange={(e) =>
+                  setReqCollege((s) => ({ ...s, state: e.target.value }))
+                }
+              />
+            </div>
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={reqSubmitting}
+                onClick={async () => {
+                  if (
+                    !reqCollege.name.trim() ||
+                    !reqCollege.city.trim() ||
+                    !reqCollege.state.trim()
+                  ) {
+                    toast.error("Please enter college name, city, and state.");
+                    return;
+                  }
+                  setReqSubmitting(true);
+                  try {
+                    const first = getValues("firstName");
+                    const last = getValues("lastName");
+                    const email = getValues("email");
+                    const res = await submitCollegeRequest({
+                      name: reqCollege.name.trim(),
+                      code: reqCollege.code.trim(),
+                      city: reqCollege.city.trim(),
+                      state: reqCollege.state.trim(),
+                      requester_name: `${first} ${last}`.trim(),
+                      ...(email?.includes("@") ? { requester_email: email } : {}),
+                    });
+                    toast.success(res.message);
+                    setReqCollege({ name: "", code: "", city: "", state: "" });
+                    setShowCollegeRequest(false);
+                  } catch (err) {
+                    toast.error(toApiError(err).message ?? "Failed to submit college request.");
+                  } finally {
+                    setReqSubmitting(false);
+                  }
+                }}
+              >
+                {reqSubmitting ? "Submitting…" : "Submit College Request"}
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="grid sm:grid-cols-2 gap-4">
@@ -185,6 +298,16 @@ export function RegisterForm() {
           ))}
         </select>
         <FormFieldError message={errors.internshipProgramId?.message} />
+      </div>
+
+      <div>
+        <Label htmlFor="referralCode">Referral code (optional)</Label>
+        <Input
+          id="referralCode"
+          placeholder="e.g. NXL-A7K29P"
+          {...register("referralCode")}
+        />
+        <FormFieldError message={errors.referralCode?.message} />
       </div>
 
       <Button type="submit" className="w-full" disabled={isSubmitting || loadingOptions}>

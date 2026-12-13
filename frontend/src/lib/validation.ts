@@ -81,6 +81,10 @@ export const registrationSchema = z
     internshipProgramId: z
       .string({ required_error: "Please select an internship program" })
       .min(1, "Please select an internship program"),
+    referralCode: z
+      .string()
+      .max(32, "Referral code is too long")
+      .optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",

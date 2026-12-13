@@ -8,6 +8,7 @@ import {
   CreditCard,
   Award,
   FileCheck,
+  Gift,
   User,
   LogOut,
   type LucideIcon,
@@ -34,6 +35,7 @@ export const STUDENT_NAV_ITEMS: StudentNavItem[] = [
     icon: CreditCard,
   },
   { label: "Certificates", href: "/student/certificates", icon: Award },
+  { label: "Referrals", href: "/student/referrals", icon: Gift },
   { label: "Verify Documents", href: "/student/verify", icon: FileCheck },
   { label: "Profile Settings", href: "/student/profile", icon: User },
 ];

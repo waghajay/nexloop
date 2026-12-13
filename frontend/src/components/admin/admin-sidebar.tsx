@@ -9,6 +9,7 @@ import {
   ClipboardList,
   CreditCard,
   FileCheck,
+  Gift,
   GraduationCap,
   LayoutDashboard,
   LogOut,
@@ -46,6 +47,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { label: "Applications", href: "/admin/applications", icon: ClipboardList },
   { label: "Payments", href: "/admin/payments", icon: CreditCard },
   { label: "Documents", href: "/admin/documents", icon: FileCheck },
+  { label: "Referrals", href: "/admin/referrals", icon: Gift },
   { label: "Reports", href: "/admin/reports", icon: BarChart3 },
   { label: "Admin Settings", href: "/admin/settings", icon: Settings },
 ];

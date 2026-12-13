@@ -60,3 +60,22 @@ export async function verifyDocument(documentId: string): Promise<VerificationRe
   const res = await api.get<VerificationResponse>(`/documents/verify/${documentId}/`);
   return res.data;
 }
+
+export interface CollegeRequestPayload {
+  name: string;
+  code?: string;
+  city: string;
+  state: string;
+  requester_name?: string;
+  requester_email?: string;
+}
+
+export async function submitCollegeRequest(
+  data: CollegeRequestPayload
+): Promise<{ id: number; message: string }> {
+  const res = await api.post<{ id: number; message: string }>(
+    "/colleges/request/",
+    data
+  );
+  return res.data;
+}

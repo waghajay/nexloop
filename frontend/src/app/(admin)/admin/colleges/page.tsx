@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Building2, Calendar } from "lucide-react";
+import { Building2, Calendar, CheckCircle2, XCircle } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -21,6 +23,13 @@ import {
   loadAdminPrograms,
   loadAdminSchedules,
 } from "@/features/admin/loaders";
+import {
+  approveCollegeRequest,
+  fetchCollegeRequests,
+  rejectCollegeRequest,
+  type CollegeRequestItem,
+} from "@/services/admin-service";
+import { toApiError } from "@/lib/api";
 import type {
   AdminCollegeItem,
   AdminProgramItem,
@@ -31,6 +40,8 @@ export default function AdminCollegesPage() {
   const [colleges, setColleges] = React.useState<AdminCollegeItem[]>([]);
   const [programs, setPrograms] = React.useState<AdminProgramItem[]>([]);
   const [schedules, setSchedules] = React.useState<AdminScheduleItem[]>([]);
+  const [requests, setRequests] = React.useState<CollegeRequestItem[]>([]);
+  const [actingRequestId, setActingRequestId] = React.useState<number | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -38,20 +49,48 @@ export default function AdminCollegesPage() {
     setLoading(true);
     setError(null);
     try {
-      const [collegeList, programList, scheduleList] = await Promise.all([
+      const [collegeList, programList, scheduleList, reqRes] = await Promise.all([
         loadAdminColleges(),
         loadAdminPrograms(),
         loadAdminSchedules(),
+        fetchCollegeRequests("all").catch(() => ({ items: [], total: 0 })),
       ]);
       setColleges(collegeList);
       setPrograms(programList);
       setSchedules(scheduleList);
+      setRequests(reqRes.items);
     } catch {
       setError("Could not load colleges and schedules.");
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const handleApproveRequest = async (id: number) => {
+    setActingRequestId(id);
+    try {
+      const res = await approveCollegeRequest(id);
+      toast.success(`Added college (${res.code})!`);
+      await fetchData();
+    } catch (err) {
+      toast.error(toApiError(err).message ?? "Failed to approve request.");
+    } finally {
+      setActingRequestId(null);
+    }
+  };
+
+  const handleRejectRequest = async (id: number) => {
+    setActingRequestId(id);
+    try {
+      await rejectCollegeRequest(id);
+      toast.success("College request rejected.");
+      await fetchData();
+    } catch (err) {
+      toast.error(toApiError(err).message ?? "Failed to reject request.");
+    } finally {
+      setActingRequestId(null);
+    }
+  };
 
   React.useEffect(() => {
     void fetchData();
@@ -193,6 +232,96 @@ export default function AdminCollegesPage() {
                         status={s.is_active ? "available" : "not_available"}
                         label={s.is_active ? "Active" : "Inactive"}
                       />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>College Add Requests</CardTitle>
+        </CardHeader>
+        <CardContent className="overflow-x-auto">
+          {loading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-10 w-full" />
+              ))}
+            </div>
+          ) : requests.length === 0 ? (
+            <EmptyState
+              icon={<Building2 className="h-5 w-5" />}
+              title="No college requests"
+              description="Student requests to add new colleges will appear here."
+            />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>College Name</TableHead>
+                  <TableHead>Code</TableHead>
+                  <TableHead>Location</TableHead>
+                  <TableHead>Requested By</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {requests.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell className="font-medium whitespace-nowrap">
+                      {r.name}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs whitespace-nowrap">
+                      {r.code || "Auto"}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {r.city}, {r.state}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                      {r.requester_name || r.requester_email || "Anonymous"}
+                    </TableCell>
+                    <TableCell>
+                      <StatusPill
+                        status={
+                          r.status === "approved"
+                            ? "available"
+                            : r.status === "rejected"
+                              ? "not_available"
+                              : "pending"
+                        }
+                        label={r.status}
+                      />
+                    </TableCell>
+                    <TableCell className="text-right whitespace-nowrap">
+                      {r.status === "pending" ? (
+                        <div className="inline-flex gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={actingRequestId === r.id}
+                            onClick={() => handleApproveRequest(r.id)}
+                          >
+                            <CheckCircle2 className="mr-1.5 h-3.5 w-3.5 text-emerald-600" />
+                            Approve &amp; Add
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={actingRequestId === r.id}
+                            onClick={() => handleRejectRequest(r.id)}
+                          >
+                            <XCircle className="mr-1.5 h-3.5 w-3.5 text-destructive" />
+                            Reject
+                          </Button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}
