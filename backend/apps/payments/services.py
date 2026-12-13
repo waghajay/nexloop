@@ -66,11 +66,21 @@ def process_successful_payment(payment, razorpay_payment_id):
         
         # 2. Email
         certs_url = f"{settings.FRONTEND_URL}/student/certificates"
+        whatsapp_url = application.internship_program.get_whatsapp_group_url()
+        whatsapp_line = (
+            f"\n\nJoin your {application.internship_program.domain} WhatsApp group:\n{whatsapp_url}"
+            if whatsapp_url
+            else ""
+        )
         create_and_send_email(
             to_email=student_user.email,
             to_name=student_user.first_name,
             subject="NEXLOOP EduTech - Offer Letter Ready",
-            body=f"Your first installment is confirmed and your internship enrollment is active.\n\nYour official Offer Letter (Verification ID: {doc.document_id}) is ready to download from your Student Portal:\n{certs_url}",
+            body=(
+                f"Your first installment is confirmed and your internship enrollment is active.\n\n"
+                f"Your official Offer Letter (Verification ID: {doc.document_id}) is ready to download from your Student Portal:\n{certs_url}"
+                f"{whatsapp_line}"
+            ),
             template_name="payment_confirmed",
             content_object=doc,
             cta_url=certs_url,

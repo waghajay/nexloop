@@ -60,6 +60,11 @@ def student_dashboard(request):
             "domain": application.internship_program.domain,
             "start_date": application.college_schedule.start_date if application.college_schedule else None,
             "end_date": application.college_schedule.end_date if application.college_schedule else None,
+            "whatsapp_group_url": (
+                application.internship_program.get_whatsapp_group_url()
+                if (first_payment is not None and first_payment.status == "completed")
+                else None
+            ),
         },
         "payments": {
             "first_installment": {

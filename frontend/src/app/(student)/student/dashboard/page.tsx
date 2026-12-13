@@ -11,7 +11,9 @@ import {
   Briefcase,
   CreditCard,
   Download,
+  ExternalLink,
   IndianRupee,
+  MessageCircle,
   RefreshCw,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -462,6 +464,30 @@ export default function StudentDashboardPage() {
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
+
+              {dashboard?.application?.whatsapp_group_url ? (
+                <Button
+                  asChild
+                  className="w-full justify-between bg-emerald-600 hover:bg-emerald-700 text-white"
+                >
+                  <a
+                    href={dashboard.application.whatsapp_group_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <MessageCircle className="h-4 w-4" />
+                      Join Cohort WhatsApp Group
+                    </span>
+                    <ExternalLink className="h-4 w-4" />
+                  </a>
+                </Button>
+              ) : (
+                <p className="text-xs text-muted-foreground px-1 pt-1">
+                  Cohort WhatsApp group link unlocks after your 1st installment
+                  payment.
+                </p>
+              )}
             </CardContent>
           </Card>
         </div>

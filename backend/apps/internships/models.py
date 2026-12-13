@@ -13,6 +13,7 @@ class InternshipProgram(models.Model):
     total_fee = models.DecimalField(max_digits=10, decimal_places=2)
     
     duration_weeks = models.PositiveIntegerField()
+    whatsapp_group_url = models.URLField(max_length=500, blank=True, default="")
     is_published = models.BooleanField(default=False)
     
     created_at = models.DateTimeField(auto_now_add=True)
@@ -25,6 +26,20 @@ class InternshipProgram(models.Model):
 
     def __str__(self):
         return f"{self.title} ({self.domain})"
+
+    def get_whatsapp_group_url(self) -> str | None:
+        if self.whatsapp_group_url:
+            return self.whatsapp_group_url
+        text = f"{self.domain} {self.title}".lower()
+        if "data" in text:
+            return "https://chat.whatsapp.com/BCl6wqdqn1NFB8RoItsrln"
+        if "full stack" in text or "fullstack" in text:
+            return "https://chat.whatsapp.com/DyyLSoqrCDFAbLj62W4Av0"
+        if "backend" in text:
+            return "https://chat.whatsapp.com/GjIIQpxteiW1UHVas2AhmR"
+        if "frontend" in text:
+            return "https://chat.whatsapp.com/DgqwdxiwaVa0GHFMYkKcib"
+        return None
 
     def clean(self):
         if self.total_fee != (self.first_installment + self.second_installment):

@@ -14,6 +14,7 @@ export interface StudentDashboardData {
     domain?: string;
     start_date: string | null;
     end_date: string | null;
+    whatsapp_group_url?: string | null;
   } | null;
   payments: {
     first_installment: {
